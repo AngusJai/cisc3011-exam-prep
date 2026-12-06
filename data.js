@@ -105,7 +105,7 @@ window.STUDY_DATA = {
               {
                 badge: "(iii) Ringing 成因 & Butterworth 解法",
                 en: "Mask (A) has an abrupt/sharp cutoff at radius \\(D\\), causing spatial ringing artifacts. Butterworth LPF replaces it with a smooth transition controlled by order \\(n\\):",
-                formula: "$$H_{\\text{BLPF}}(x) = \\frac{1}{1 + (x/D)^{2n}} \\qquad \\text{HPF: } H_{\\text{BHPF}}(x) = \\frac{1}{1 + (D/x)^{2n}}$$",
+                formula: "$$H_{\\text{BLPF}}(x) = \\frac{1}{1 + (x/D)^{2n}}$$$$H_{\\text{BHPF}}(x) = \\frac{1}{1 + (D/x)^{2n}}$$",
                 zh: "Ideal LPF 邊界切得太硬（sharp cutoff）→ 空間域變成 sinc 波紋。Butterworth 用平滑過渡曲線解決。"
               }
             ]
@@ -176,12 +176,12 @@ window.STUDY_DATA = {
               {
                 badge: "Step 2 · (i) 直接空間捲積",
                 en: "Each pixel needs \\(32^2 = 1{,}024\\) multiplications across \\(512 \\times 512\\) pixels:",
-                formula: "$$512 \\times 512 \\times 32^2 = 262{,}144 \\times 1{,}024 = \\mathbf{268{,}435{,}456}\\text{ mults}$$"
+                formula: "$$512^2 \\times 32^2 = 262{,}144 \\times 1{,}024 = \\mathbf{268{,}435{,}456}$$"
               },
               {
                 badge: "Step 3 · (ii) 2D FFT 捲積",
                 en: "Assumption: 1D FFT = \\(N \\log_2 N\\), \\(\\log_2 512 = 9\\).<br>• 1 row = \\(512 \\times 9 = 4{,}608\\) → 512 rows = \\(2{,}359{,}296\\)<br>• One 2D FFT (rows + cols) = \\(2 \\times 2{,}359{,}296 = 4{,}718{,}592\\)<br>• Total = <strong>3 × 2D FFTs</strong> (\\(M, S', \\mathcal{F}^{-1}\\)) + \\(512^2\\) point-wise mults:",
-                formula: "$$3 \\times 4{,}718{,}592 + 262{,}144 = \\mathbf{14{,}417{,}920}\\text{ mults} \\quad (\\approx 18.6\\times \\text{ faster!})$$",
+                formula: "$$3 \\times 4{,}718{,}592 + 262{,}144 = \\mathbf{14{,}417{,}920}\\ (\\approx 18.6\\times\\text{ faster})$$",
                 zh: "速算公式：\\(6 N^2 \\log_2 N + N^2\\)！記實 3 次 2D FFT 唔好漏咗最後一次 Inverse FFT。"
               }
             ]
@@ -592,7 +592,7 @@ window.STUDY_DATA = {
               },
               {
                 badge: "(ii) 平均碼長、熵、C & R",
-                formula: "$$L_{\\text{avg}} = 0.4(1)+0.3(2)+0.1(3)+0.1(4)+0.06(5)+0.04(5) = \\mathbf{2.2\\text{ bpp}}$$$$H = -\\sum p_k \\log_2 p_k \\approx \\mathbf{2.14\\text{ bpp}} \\quad (L_{\\text{avg}} \\ge H \\text{ verified})$$$$C = \\frac{8}{2.2} \\approx \\mathbf{3.64}, \\qquad R = 1 - \\frac{1}{C} = 1 - \\frac{2.2}{8} = \\mathbf{0.725\\ (72.5\\%)}$$"
+                formula: "$$L_{\\text{avg}} = 0.4(1)+0.3(2)+0.1(3)+0.1(4)+(0.06+0.04)(5) = \\mathbf{2.2\\text{ bpp}}$$$$H = -\\sum p_k \\log_2 p_k \\approx \\mathbf{2.14\\text{ bpp}} \\quad (L_{\\text{avg}} \\ge H)$$$$C = \\frac{8}{2.2} \\approx \\mathbf{3.64}, \\qquad R = 1 - \\frac{2.2}{8} = \\mathbf{0.725\\ (72.5\\%)}$$"
               }
             ]
           }
@@ -610,7 +610,7 @@ window.STUDY_DATA = {
               },
               {
                 badge: "62.5% 證明",
-                formula: "$$\\text{Original} = 16 \\times 8 \\times 3 = 384\\text{ bits}$$$$\\text{Subsampled} = 16 \\times 8\\text{ (Y)} + 2 \\times 8\\text{ (1 U, 1 V)} = 144\\text{ bits}$$$$\\text{Reduction} = 1 - \\frac{144}{384} = \\mathbf{62.5\\%}$$"
+                formula: "$$\\text{Original} = 16 \\times 8 \\times 3 = 384\\text{ bits}$$$$\\text{Subsampled} = 16 \\times 8\\text{ (Y)} + 2 \\times 8\\text{ (U,V)} = 144\\text{ bits}$$$$\\text{Reduction} = 1 - \\frac{144}{384} = \\mathbf{62.5\\%}$$"
               }
             ]
           }

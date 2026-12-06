@@ -498,10 +498,10 @@ code, .mono {
 
 /* Question Stepper Bar */
 .q-stepper {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding: 4px 2px 14px;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+  padding: 2px 0 14px;
 }
 
 .q-stepper.hidden {
@@ -509,22 +509,21 @@ code, .mono {
 }
 
 .step-pill {
-  flex: 1;
-  min-width: 68px;
-  padding: 8px 10px;
+  padding: 7px 4px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink-secondary);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   transition: all 0.14s;
+  white-space: nowrap;
 }
 
 .step-pill:hover {
@@ -932,10 +931,15 @@ body.hide-zh .q-title-zh {
   border: 1px solid var(--formula-border);
   border-radius: var(--radius-sm);
   overflow-x: auto;
+  font-size: 0.94rem;
+}
+
+.step-formula .katex {
+  font-size: 1.02em;
 }
 
 .step-formula .katex-display {
-  margin: 4px 0 !important;
+  margin: 6px 0 !important;
 }
 
 .step-zh {
@@ -972,6 +976,8 @@ body.hide-zh .q-title-zh {
 .data-table th, .data-table td {
   text-align: center;
   font-family: "JetBrains Mono", monospace;
+  padding: 7px 6px;
+  font-size: 0.82rem;
 }
 
 .match-table th, .data-table th {
@@ -1299,11 +1305,20 @@ body.hide-zh .q-title-zh {
 
 /* Responsive */
 @media (max-width: 960px) {
-  .logistics-grid, .strategy-strip, .ppt-grid, .lab-grid, .options-grid {
+  .logistics-grid, .strategy-strip, .ppt-grid, .lab-grid {
     grid-template-columns: 1fr;
   }
   .svg-figure-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .options-grid {
+    grid-template-columns: 1fr;
+  }
+  .q-stepper {
+    grid-template-columns: repeat(5, 1fr);
   }
 }
 
