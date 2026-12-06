@@ -1,40 +1,31 @@
-// CISC3011 Digital Image Processing — Focused Card-Based Study App
+// CISC3011 Final 溫習站 — Single-Column Editorial Interactive App
 
 (function () {
-  const STORAGE_KEY = "cisc3011_exam_prep_v2";
+  const STORAGE_KEY = "cisc3011_station_v3";
   const data = window.STUDY_DATA;
 
   const state = loadState();
-  let currentView = "partb";
-  let displayMode = "focus"; // "focus" (one question at a time) | "list" (all 10)
-  let currentQIndex = 0;
+  let activeTab = "partb";
+  let currentQIdx = 0;
+  let langMode = "both"; // "both" | "zh" | "en"
   let pptFilter = "all";
-  let quizMode = false;
   let pptMaskAll = false;
-  let showZh = true;
-
-  function allSubqKeys() {
-    const keys = [];
-    data.questions.forEach((q) => {
-      q.parts.forEach((p) => keys.push(`${q.id}-${p.label}`));
-    });
-    return keys;
-  }
+  let glossaryQuery = "";
 
   function loadState() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
       return {
-        masteredQ: new Set(saved.masteredQ || []),
-        masteredPpt: new Set(saved.masteredPpt || []),
-        openSubSolutions: new Set(saved.openSubSolutions || allSubqKeys()),
-        revealedPpt: new Set(saved.revealedPpt || data.pptExamples.map((p) => p.id))
+        masteredQ: new Set(s.masteredQ || []),
+        masteredPpt: new Set(s.masteredPpt || []),
+        openSol: new Set(s.openSol || ["B-1-(a)"]), // Open first sub-question by default so user immediately sees format
+        revealedPpt: new Set(s.revealedPpt || data.pptExamples.map((p) => p.id))
       };
     } catch {
       return {
         masteredQ: new Set(),
         masteredPpt: new Set(),
-        openSubSolutions: new Set(allSubqKeys()),
+        openSol: new Set(["B-1-(a)"]),
         revealedPpt: new Set(data.pptExamples.map((p) => p.id))
       };
     }
@@ -46,7 +37,7 @@
       JSON.stringify({
         masteredQ: [...state.masteredQ],
         masteredPpt: [...state.masteredPpt],
-        openSubSolutions: [...state.openSubSolutions],
+        openSol: [...state.openSol],
         revealedPpt: [...state.revealedPpt]
       })
     );
@@ -64,121 +55,105 @@
     }
   }
 
+  function updateHeaderProgress() {
+    document.getElementById("headerProgress").textContent = `已溫熟 ${state.masteredQ.size} / ${data.questions.length} 題`;
+  }
+
+  function applyLangClass() {
+    document.body.classList.remove("lang-zh", "lang-en");
+    if (langMode === "zh") document.body.classList.add("lang-zh");
+    if (langMode === "en") document.body.classList.add("lang-en");
+  }
+
   // --- SVG Figures ---
-  function buildMasksFigureHTML() {
+  function buildMasksSVG() {
     return `
       <div class="svg-figure-grid">
         <div class="svg-panel">
-          <svg viewBox="0 0 160 160" role="img" aria-label="Mask A Ideal LPF">
-            <rect width="160" height="160" fill="#000000"/>
-            <circle cx="80" cy="80" r="36" fill="#ffffff"/>
-          </svg>
+          <svg viewBox="0 0 160 160"><rect width="160" height="160" fill="#000"/><circle cx="80" cy="80" r="36" fill="#fff"/></svg>
           <span>(A)</span>
         </div>
         <div class="svg-panel">
-          <svg viewBox="0 0 160 160" role="img" aria-label="Mask B Ideal HPF">
-            <rect width="160" height="160" fill="#ffffff"/>
-            <circle cx="80" cy="80" r="36" fill="#000000"/>
-          </svg>
+          <svg viewBox="0 0 160 160"><rect width="160" height="160" fill="#fff"/><circle cx="80" cy="80" r="36" fill="#000"/></svg>
           <span>(B)</span>
         </div>
         <div class="svg-panel">
-          <svg viewBox="0 0 160 160" role="img" aria-label="Mask C Band Reject">
-            <rect width="160" height="160" fill="#ffffff"/>
-            <circle cx="80" cy="80" r="56" fill="#000000"/>
-            <circle cx="80" cy="80" r="28" fill="#ffffff"/>
-          </svg>
+          <svg viewBox="0 0 160 160"><rect width="160" height="160" fill="#fff"/><circle cx="80" cy="80" r="56" fill="#000"/><circle cx="80" cy="80" r="28" fill="#fff"/></svg>
           <span>(C)</span>
         </div>
         <div class="svg-panel">
-          <svg viewBox="0 0 160 160" role="img" aria-label="Mask D Notch Reject">
-            <rect width="160" height="160" fill="#ffffff"/>
-            <circle cx="52" cy="52" r="10" fill="#000000"/>
-            <circle cx="108" cy="108" r="10" fill="#000000"/>
-          </svg>
+          <svg viewBox="0 0 160 160"><rect width="160" height="160" fill="#fff"/><circle cx="52" cy="52" r="10" fill="#000"/><circle cx="108" cy="108" r="10" fill="#000"/></svg>
           <span>(D)</span>
         </div>
       </div>
     `;
   }
 
-  function buildSpectraFigureHTML() {
+  function buildSpectraSVG() {
     return `
       <div class="svg-figure-grid">
         <div class="svg-panel">
-          <svg viewBox="0 0 160 160" role="img" aria-label="Spectrum I Horizontal line">
+          <svg viewBox="0 0 160 160">
             <defs>
-              <linearGradient id="hLine1" gradientUnits="userSpaceOnUse" x1="8" y1="80" x2="152" y2="80">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-                <stop offset="50%" stop-color="#ffffff" stop-opacity="1"/>
-                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+              <linearGradient id="sH1" gradientUnits="userSpaceOnUse" x1="8" y1="80" x2="152" y2="80">
+                <stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="50%" stop-color="#fff" stop-opacity="1"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/>
               </linearGradient>
-              <filter id="glowSpec1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
+              <filter id="sG1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
             </defs>
             <rect width="160" height="160" fill="#05070a"/>
-            <line x1="8" y1="80" x2="152" y2="80" stroke="url(#hLine1)" stroke-width="6" filter="url(#glowSpec1)"/>
-            <line x1="8" y1="80" x2="152" y2="80" stroke="url(#hLine1)" stroke-width="2.2"/>
+            <line x1="8" y1="80" x2="152" y2="80" stroke="url(#sH1)" stroke-width="6" filter="url(#sG1)"/>
+            <line x1="8" y1="80" x2="152" y2="80" stroke="url(#sH1)" stroke-width="2.2"/>
           </svg>
           <span>(I)</span>
         </div>
         <div class="svg-panel">
-          <svg viewBox="0 0 160 160" role="img" aria-label="Spectrum II Upright cross">
+          <svg viewBox="0 0 160 160">
             <defs>
-              <linearGradient id="hLine2" gradientUnits="userSpaceOnUse" x1="8" y1="80" x2="152" y2="80">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-                <stop offset="50%" stop-color="#ffffff" stop-opacity="1"/>
-                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+              <linearGradient id="sH2" gradientUnits="userSpaceOnUse" x1="8" y1="80" x2="152" y2="80">
+                <stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="50%" stop-color="#fff" stop-opacity="1"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/>
               </linearGradient>
-              <linearGradient id="vLine2" gradientUnits="userSpaceOnUse" x1="80" y1="8" x2="80" y2="152">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-                <stop offset="50%" stop-color="#ffffff" stop-opacity="1"/>
-                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+              <linearGradient id="sV2" gradientUnits="userSpaceOnUse" x1="80" y1="8" x2="80" y2="152">
+                <stop offset="0%" stop-color="#fff" stop-opacity="0"/><stop offset="50%" stop-color="#fff" stop-opacity="1"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/>
               </linearGradient>
-              <filter id="glowSpec2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
+              <filter id="sG2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
             </defs>
             <rect width="160" height="160" fill="#05070a"/>
-            <line x1="8" y1="80" x2="152" y2="80" stroke="url(#hLine2)" stroke-width="5.5" filter="url(#glowSpec2)"/>
-            <line x1="80" y1="8" x2="80" y2="152" stroke="url(#vLine2)" stroke-width="5.5" filter="url(#glowSpec2)"/>
-            <line x1="8" y1="80" x2="152" y2="80" stroke="url(#hLine2)" stroke-width="2"/>
-            <line x1="80" y1="8" x2="80" y2="152" stroke="url(#vLine2)" stroke-width="2"/>
-            <circle cx="80" cy="80" r="4.5" fill="#ffffff"/>
+            <line x1="8" y1="80" x2="152" y2="80" stroke="url(#sH2)" stroke-width="5.5" filter="url(#sG2)"/>
+            <line x1="80" y1="8" x2="80" y2="152" stroke="url(#sV2)" stroke-width="5.5" filter="url(#sG2)"/>
+            <line x1="8" y1="80" x2="152" y2="80" stroke="url(#sH2)" stroke-width="2"/>
+            <line x1="80" y1="8" x2="80" y2="152" stroke="url(#sV2)" stroke-width="2"/>
+            <circle cx="80" cy="80" r="4.5" fill="#fff"/>
           </svg>
           <span>(II)</span>
         </div>
         <div class="svg-panel">
-          <svg viewBox="0 0 160 160" role="img" aria-label="Spectrum III Rotated X cross">
+          <svg viewBox="0 0 160 160">
             <defs>
-              <linearGradient id="hLine3" gradientUnits="userSpaceOnUse" x1="0" y1="80" x2="160" y2="80">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.1"/>
-                <stop offset="50%" stop-color="#ffffff" stop-opacity="1"/>
-                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.1"/>
+              <linearGradient id="sH3" gradientUnits="userSpaceOnUse" x1="0" y1="80" x2="160" y2="80">
+                <stop offset="0%" stop-color="#fff" stop-opacity="0.1"/><stop offset="50%" stop-color="#fff" stop-opacity="1"/><stop offset="100%" stop-color="#fff" stop-opacity="0.1"/>
               </linearGradient>
-              <linearGradient id="vLine3" gradientUnits="userSpaceOnUse" x1="80" y1="0" x2="80" y2="160">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.1"/>
-                <stop offset="50%" stop-color="#ffffff" stop-opacity="1"/>
-                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.1"/>
+              <linearGradient id="sV3" gradientUnits="userSpaceOnUse" x1="80" y1="0" x2="80" y2="160">
+                <stop offset="0%" stop-color="#fff" stop-opacity="0.1"/><stop offset="50%" stop-color="#fff" stop-opacity="1"/><stop offset="100%" stop-color="#fff" stop-opacity="0.1"/>
               </linearGradient>
-              <filter id="glowSpec3" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
+              <filter id="sG3" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
             </defs>
             <rect width="160" height="160" fill="#05070a"/>
             <g transform="rotate(45 80 80)">
-              <line x1="-10" y1="80" x2="170" y2="80" stroke="url(#hLine3)" stroke-width="5.5" filter="url(#glowSpec3)"/>
-              <line x1="80" y1="-10" x2="80" y2="170" stroke="url(#vLine3)" stroke-width="5.5" filter="url(#glowSpec3)"/>
-              <line x1="-10" y1="80" x2="170" y2="80" stroke="url(#hLine3)" stroke-width="2"/>
-              <line x1="80" y1="-10" x2="80" y2="170" stroke="url(#vLine3)" stroke-width="2"/>
+              <line x1="-10" y1="80" x2="170" y2="80" stroke="url(#sH3)" stroke-width="5.5" filter="url(#sG3)"/>
+              <line x1="80" y1="-10" x2="80" y2="170" stroke="url(#sV3)" stroke-width="5.5" filter="url(#sG3)"/>
+              <line x1="-10" y1="80" x2="170" y2="80" stroke="url(#sH3)" stroke-width="2"/>
+              <line x1="80" y1="-10" x2="80" y2="170" stroke="url(#sV3)" stroke-width="2"/>
             </g>
-            <circle cx="80" cy="80" r="4.5" fill="#ffffff"/>
+            <circle cx="80" cy="80" r="4.5" fill="#fff"/>
           </svg>
           <span>(III)</span>
         </div>
         <div class="svg-panel">
-          <svg viewBox="0 0 160 160" role="img" aria-label="Spectrum IV Concentric rings">
-            <defs>
-              <filter id="glowSpec4" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
-            </defs>
+          <svg viewBox="0 0 160 160">
+            <defs><filter id="sG4" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter></defs>
             <rect width="160" height="160" fill="#05070a"/>
-            <circle cx="80" cy="80" r="7" fill="#ffffff" filter="url(#glowSpec4)"/>
-            <circle cx="80" cy="80" r="5" fill="#ffffff"/>
+            <circle cx="80" cy="80" r="7" fill="#fff" filter="url(#sG4)"/>
+            <circle cx="80" cy="80" r="5" fill="#fff"/>
             <circle cx="80" cy="80" r="15" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="2"/>
             <circle cx="80" cy="80" r="24" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="1.6"/>
             <circle cx="80" cy="80" r="34" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.4"/>
@@ -192,542 +167,678 @@
     `;
   }
 
-  // --- Render Logistics ---
-  function renderLogistics() {
-    document.getElementById("zeroPointList").innerHTML = data.logistics.zeroPointTraps
-      .map((t) => `<li><strong>${t}</strong></li>`)
-      .join("");
-    document.getElementById("examFormatList").innerHTML = data.logistics.format
-      .map((f) => `<li><strong>${f.label}：</strong>${f.value}</li>`)
-      .join("");
-    document.getElementById("examTipsList").innerHTML = data.logistics.examTips
-      .map((t) => `<li>${t}</li>`)
-      .join("");
-    document.getElementById("strategyStrip").innerHTML = data.logistics.strategies
-      .map((s) => `<div class="strategy-item"><strong>${s.title}</strong><span>${s.detail}</span></div>`)
-      .join("");
-  }
+  // --- TAB 1: HOME ---
+  function renderHome(stage) {
+    stage.innerHTML = `
+      <div class="trap-banner">
+        <h3>⚠️ 考前必睇 · 零分雷區（聽日千萬唔好中伏！）</h3>
+        <ul>
+          ${data.logistics.zeroPointTraps.map((t) => `<li><strong>${t}</strong></li>`).join("")}
+        </ul>
+      </div>
 
-  // --- Progress & Sidebar Nav ---
-  function updateProgressUI() {
-    const qDone = state.masteredQ.size;
-    const qTotal = data.questions.length;
-    const pptDone = state.masteredPpt.size;
-    const pptTotal = data.pptExamples.length;
+      <div class="card">
+        <h2>考試結構與搶分秘訣</h2>
+        <ul style="margin: 12px 0 0; padding-left: 20px;">
+          ${data.logistics.format.map((f) => `<li><strong>${f.label}</strong>：${f.value}</li>`).join("")}
+          ${data.logistics.examTips.map((t) => `<li>${t}</li>`).join("")}
+        </ul>
+      </div>
 
-    document.getElementById("partBProgressText").textContent = `${qDone} / ${qTotal}`;
-    document.getElementById("partBProgressBar").style.width = `${(qDone / qTotal) * 100}%`;
-    document.getElementById("pptProgressText").textContent = `${pptDone} / ${pptTotal}`;
-    document.getElementById("pptProgressBar").style.width = `${(pptDone / pptTotal) * 100}%`;
-    document.getElementById("mobileProgress").textContent = `${qDone}/${qTotal}`;
+      <h3 style="margin: 24px 0 12px; font-size: 1rem;">快速進入溫習章節</h3>
+      <div class="home-grid">
+        <button class="jump-card" data-go-tab="partb">
+          <strong>📝 B題庫（10 題手把手拆解）</strong>
+          <span>每題逐小題分開、教你點做 ＋ 考場英文寫法</span>
+        </button>
+        <button class="jump-card" data-go-tab="ppt">
+          <strong>⚡ 原裝 PPT 16 題抽背</strong>
+          <span>背熟原裝數字：168/566、8.77、27/2592、2.2/2.14</span>
+        </button>
+        <button class="jump-card" data-go-tab="glossary">
+          <strong>📖 英中術語對照表（30 詞）</strong>
+          <span>考場睇英文題唔會唔明專有名詞</span>
+        </button>
+        <button class="jump-card" data-go-tab="lab">
+          <strong>🧮 改數自測計算器</strong>
+          <span>3×3 濾波器、FFT、RANSAC、CNN 即時驗算</span>
+        </button>
+      </div>
 
-    const navList = document.getElementById("questionNavList");
-    navList.innerHTML = data.questions
-      .map((q, idx) => {
-        const done = state.masteredQ.has(q.id);
-        const active = displayMode === "focus" && idx === currentQIndex;
-        return `
-          <li class="q-nav-item ${done ? "done" : ""} ${active ? "active" : ""}">
-            <a href="#${q.id}" data-idx="${idx}">
-              <span class="q-nav-dot">${done ? "✓" : ""}</span>
-              <span class="q-nav-id">${q.id}</span>
-              <span class="q-nav-label">${q.titleZh.split("：")[0]}</span>
-            </a>
-          </li>
-        `;
-      })
-      .join("");
-
-    navList.querySelectorAll("a[data-idx]").forEach((a) => {
-      a.addEventListener("click", (e) => {
-        e.preventDefault();
-        const idx = parseInt(a.dataset.idx, 10);
-        switchView("partb");
-        currentQIndex = idx;
-        closeMobileSidebar();
-        if (displayMode === "focus") {
-          renderQuestions();
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        } else {
-          const target = document.getElementById(data.questions[idx].id);
-          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      });
-    });
-
-    // Horizontal Stepper
-    const stepper = document.getElementById("questionStepper");
-    stepper.classList.toggle("hidden", displayMode !== "focus");
-    stepper.innerHTML = data.questions
-      .map((q, idx) => {
-        const done = state.masteredQ.has(q.id);
-        const active = idx === currentQIndex;
-        return `
-          <button class="step-pill ${active ? "active" : ""} ${done ? "done" : ""}" data-step-idx="${idx}">
-            ${done ? "✓ " : ""}${q.id}
-          </button>
-        `;
-      })
-      .join("");
-
-    stepper.querySelectorAll("[data-step-idx]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentQIndex = parseInt(btn.dataset.stepIdx, 10);
-        renderQuestions();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-    });
-
-    // Bottom Pager
-    const pager = document.getElementById("pagerBar");
-    pager.classList.toggle("hidden", displayMode !== "focus");
-    document.getElementById("pagerStatus").textContent = `第 ${currentQIndex + 1} / ${qTotal} 題（${data.questions[currentQIndex].id}）`;
-    document.getElementById("prevQBtn").disabled = currentQIndex === 0;
-    document.getElementById("nextQBtn").disabled = currentQIndex === qTotal - 1;
-  }
-
-  // --- Structured Solution Renderer ---
-  function renderSolutionBody(sol) {
-    if (!sol) return "";
-
-    if (sol.type === "match-table") {
-      const topFormula = sol.formulaTop ? `<div class="step-formula" style="margin-bottom:12px;">${sol.formulaTop}</div>` : "";
-      const extra = sol.extraNote ? `<div class="extra-note">${sol.extraNote}</div>` : "";
-      return `
-        ${topFormula}
-        <div class="table-wrap">
-          <table class="match-table">
-            <thead>
-              <tr>${sol.headers.map((h) => `<th>${h}</th>`).join("")}</tr>
-            </thead>
-            <tbody>
-              ${sol.rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}
-            </tbody>
-          </table>
-        </div>
-        ${extra}
-      `;
-    }
-
-    if (sol.type === "huffman") {
-      const tableHtml = `
-        <div class="table-wrap" style="margin-bottom:14px;">
-          <table class="data-table">
-            <thead>
-              <tr>${sol.table.headers.map((h) => `<th>${h}</th>`).join("")}</tr>
-            </thead>
-            <tbody>
-              ${sol.table.rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}
-            </tbody>
-          </table>
-        </div>
-      `;
-      return tableHtml + renderStepCards(sol.items);
-    }
-
-    return renderStepCards(sol.items || []);
-  }
-
-  function renderStepCards(items) {
-    return `
-      <div class="steps-list">
-        ${items
+      <h3 style="margin: 24px 0 12px; font-size: 1rem;">各週重點速讀 (Weeks 7–14)</h3>
+      <div class="home-grid">
+        ${data.weekNotes
           .map(
-            (st) => `
-          <div class="step-card">
-            <span class="step-badge">${st.badge}</span>
-            ${st.en ? `<div class="step-en">${st.en}</div>` : ""}
-            ${st.formula ? `<div class="step-formula">${st.formula}</div>` : ""}
-            ${st.zh ? `<div class="step-zh zh-only">💡 ${st.zh}</div>` : ""}
-          </div>
+            (w) => `
+          <button class="jump-card" data-go-tab="${w.id}">
+            <strong>${w.tab}</strong>
+            <span>${w.subtitle}</span>
+          </button>
         `
           )
           .join("")}
       </div>
     `;
+
+    stage.querySelectorAll("[data-go-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.goTab));
+    });
   }
 
-  // --- Render Questions ---
-  function renderQuestions() {
-    updateProgressUI();
-    const container = document.getElementById("questionsContainer");
-    const list = displayMode === "focus" ? [data.questions[currentQIndex]] : data.questions;
+  // --- TAB: WEEKLY NOTES (w7..w13) ---
+  function renderWeekNote(stage, weekId) {
+    const w = data.weekNotes.find((x) => x.id === weekId);
+    if (!w) return;
 
-    container.innerHTML = list
-      .map((q) => {
-        const isMastered = state.masteredQ.has(q.id);
+    stage.innerHTML = `
+      <div style="margin-bottom: 18px;">
+        <h2 style="margin: 0 0 4px; font-size: 1.25rem;">${w.title}</h2>
+        <p style="margin: 0; font-size: 0.9rem; color: var(--ink-muted);">${w.subtitle}</p>
+      </div>
 
-        const partsHtml = q.parts
-          .map((p) => {
-            const subKey = `${q.id}-${p.label}`;
-            const isOpen = state.openSubSolutions.has(subKey);
+      ${w.blocks
+        .map(
+          (b) => `
+        <div class="week-block">
+          <h3>${b.title}</h3>
+          <ul>
+            ${b.steps.map((s) => `<li>${s}</li>`).join("")}
+          </ul>
+          ${b.formula ? `<div class="formula-clean">${b.formula}</div>` : ""}
+          ${b.note ? `<p class="walk-note">💡 ${b.note}</p>` : ""}
+        </div>
+      `
+        )
+        .join("")}
 
-            const optionsHtml = p.options
-              ? `
-                <div class="options-grid">
-                  ${p.options
-                    .map(
-                      (o) => `
-                    <div class="option-chip">
-                      <span class="option-key">${o.key}</span>
-                      <span><strong>${o.en}</strong><span class="option-zh zh-only">${o.zh}</span></span>
-                    </div>
-                  `
-                    )
-                    .join("")}
-                </div>
-              `
-              : "";
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:16px 20px;">
+        <span style="font-size:0.9rem; font-weight:600;">睇完概念即刻操對應嘅 Part B 題目：</span>
+        <div style="display:flex; gap:8px;">
+          ${w.relatedB
+            .map(
+              (qid) => `<button class="pager-btn primary" data-jump-q="${qid}">去做 ${qid} →</button>`
+            )
+            .join("")}
+        </div>
+      </div>
+    `;
 
-            const subItemsHtml = p.subItems
-              ? `
-                <div class="subitems-list">
-                  ${p.subItems
-                    .map(
-                      (si) => `
-                    <div class="subitem-box">
-                      <div class="subitem-en"><span class="subitem-key">${si.key}</span>${si.en}</div>
-                      <div class="subitem-zh zh-only">${si.zh}</div>
-                    </div>
-                  `
-                    )
-                    .join("")}
-                </div>
-              `
-              : "";
+    stage.querySelectorAll("[data-jump-q]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = data.questions.findIndex((q) => q.id === btn.dataset.jumpQ);
+        if (idx >= 0) currentQIdx = idx;
+        switchTab("partb");
+      });
+    });
 
-            let figHtml = "";
-            if (p.figure) {
-              if (p.figure.type === "image") {
-                figHtml = `
-                  <div class="figure-box">
-                    <img src="${p.figure.src}" alt="${p.figure.caption}" data-zoom="true" />
-                    <div class="figure-caption">${p.figure.caption}（撳圖可放大）</div>
-                  </div>
-                `;
-              } else if (p.figure.type === "masks") {
-                figHtml = `
-                  <div class="figure-box">
-                    ${buildMasksFigureHTML()}
-                    <div class="figure-caption">${p.figure.caption}</div>
-                  </div>
-                `;
-              } else if (p.figure.type === "spectra") {
-                figHtml = `
-                  <div class="figure-box">
-                    ${buildSpectraFigureHTML()}
-                    <div class="figure-caption">${p.figure.caption}</div>
-                  </div>
-                `;
-              }
-            }
+    renderMath(stage);
+  }
 
-            return `
-              <div class="subq-card">
-                <div class="subq-header">
-                  <span class="subq-badge">小題 ${p.label}</span>
-                  <button class="subq-sol-btn" data-subsol="${subKey}">
-                    ${isOpen ? `▾ 收起 ${p.label} 答案` : `▸ 顯示 ${p.label} 答案解析`}
-                  </button>
-                </div>
-                <div class="subq-body">
-                  <div class="bilingual-prompt">
-                    <div class="lang-row">
-                      <span class="lang-tag en">EN</span>
-                      <div class="lang-text-en">${p.en}</div>
-                    </div>
-                    <div class="lang-row zh-only">
-                      <span class="lang-tag zh">中</span>
-                      <div class="lang-text-zh">${p.zh}</div>
-                    </div>
-                  </div>
-                  ${optionsHtml}
-                  ${subItemsHtml}
-                  ${figHtml}
-                </div>
-                <div class="subq-solution ${isOpen ? "" : "hidden"}" id="sol-${subKey}">
-                  <div class="sol-label-bar">✓ 考場滿分步驟解析 (${p.label})</div>
-                  ${renderSolutionBody(p.solution)}
-                </div>
-              </div>
-            `;
-          })
-          .join("");
+  // --- TAB: PART B QUESTIONS (Ref圖 2 clean editorial style!) ---
+  function renderWalkthrough(sections) {
+    return sections
+      .map((sec) => {
+        let content = "";
+
+        if (sec.sortedStrip) {
+          content += `
+            <div class="sorted-strip">
+              ${sec.sortedStrip.values
+                .map((v, i) => {
+                  let cls = "sorted-num";
+                  if (sec.sortedStrip.trimEnds && (i === 0 || i === sec.sortedStrip.values.length - 1)) cls += " trimmed";
+                  if (i === sec.sortedStrip.medianIdx) cls += " median";
+                  return `<span class="${cls}">${v}</span>`;
+                })
+                .join("")}
+            </div>
+          `;
+        }
+
+        if (sec.lines) {
+          content += sec.lines.map((l) => `<p class="walk-line">${l}</p>`).join("");
+        }
+
+        if (sec.formula) {
+          content += `<div class="formula-clean">${sec.formula}</div>`;
+        }
+
+        if (sec.type === "table") {
+          content += `
+            <div class="table-scroll">
+              <table class="clean-table">
+                <thead><tr>${sec.headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead>
+                <tbody>
+                  ${sec.rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        if (sec.type === "huffman-table") {
+          content += `
+            <div class="table-scroll">
+              <table class="clean-table huff-table">
+                <thead><tr>${sec.headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead>
+                <tbody>
+                  ${sec.rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        if (sec.note) {
+          content += `<p class="walk-note">${sec.note}</p>`;
+        }
 
         return `
-          <article class="q-card ${isMastered ? "mastered" : ""}" id="${q.id}">
-            <div class="q-card-header">
-              <div>
-                <div class="q-meta">
-                  <span class="q-id-badge">${q.id}</span>
-                  <span class="q-week-badge">${q.week}</span>
-                  <span class="q-tag-badge ${q.priority === "critical" ? "critical" : ""}">${q.tag}</span>
-                </div>
-                <h2 class="q-title-en">${q.titleEn}</h2>
-                <p class="q-title-zh">${q.titleZh}</p>
-              </div>
-              <button class="master-btn ${isMastered ? "done" : ""}" data-master="${q.id}">
-                ${isMastered ? "✓ 已溫熟" : "標記已識"}
-              </button>
-            </div>
-            <div class="q-card-body">
-              ${partsHtml}
-              <div class="tip-callout zh-only">
-                <strong>💡 考場避伏貼士：</strong>${q.cantoneseTip}
-              </div>
-            </div>
-          </article>
+          <div class="walk-section">
+            <h4 class="walk-title">${sec.title}</h4>
+            ${content}
+          </div>
         `;
       })
       .join("");
+  }
 
-    // Bind events
-    container.querySelectorAll("[data-master]").forEach((btn) => {
+  function renderPartB(stage) {
+    const q = data.questions[currentQIdx];
+    const isMastered = state.masteredQ.has(q.id);
+    const allPartsOpen = q.parts.every((p) => state.openSol.has(`${q.id}-${p.label}`));
+
+    stage.innerHTML = `
+      <div class="q-controls">
+        <div class="seg-group" role="group" aria-label="語言顯示">
+          <button class="seg-btn ${langMode === "both" ? "active" : ""}" data-lang="both">中英對照</button>
+          <button class="seg-btn ${langMode === "zh" ? "active" : ""}" data-lang="zh">純中文</button>
+          <button class="seg-btn ${langMode === "en" ? "active" : ""}" data-lang="en">純英文</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="outline-btn" id="toggleAllSolBtn">${allPartsOpen ? "收起本題解答" : "展開本題全部解答"}</button>
+          <button class="outline-btn ${isMastered ? "done" : ""}" id="masterQBtn">${isMastered ? "✓ 已溫熟" : "標記已溫熟"}</button>
+        </div>
+      </div>
+
+      <div class="q-pills">
+        ${data.questions
+          .map((item, idx) => {
+            const done = state.masteredQ.has(item.id);
+            const active = idx === currentQIdx;
+            return `<button class="q-pill ${active ? "active" : ""} ${done ? "done" : ""}" data-qidx="${idx}">${done ? "✓" : ""}${item.id}</button>`;
+          })
+          .join("")}
+      </div>
+
+      <div style="margin-bottom: 18px;">
+        <div class="meta-line">
+          <span class="tag accent">${q.id}</span>
+          <span class="tag">${q.week}</span>
+          <span class="tag ${q.priority === "critical" ? "danger" : ""}">${q.tag}</span>
+        </div>
+        <h2 style="margin: 0; font-size: 1.24rem; line-height: 1.4;">${q.titleZh}</h2>
+        <p class="en-line" style="margin: 4px 0 0; font-size: 0.88rem; color: var(--ink-muted);">${q.titleEn}</p>
+      </div>
+
+      ${q.parts
+        .map((p) => {
+          const solKey = `${q.id}-${p.label}`;
+          const isOpen = state.openSol.has(solKey);
+
+          const matrixHtml = p.matrix
+            ? `
+              <div class="pixel-grid" aria-label="3x3 像素矩陣">
+                ${p.matrix.values
+                  .map(
+                    (v, i) => `<div class="pixel-cell ${i === p.matrix.highlightIdx ? "center" : ""}">${v}</div>`
+                  )
+                  .join("")}
+              </div>
+            `
+            : "";
+
+          const optionsHtml = p.options
+            ? `
+              <div class="options-grid">
+                ${p.options
+                  .map(
+                    (o) => `
+                  <div class="opt-chip">
+                    <strong>${o.key}</strong>${o.en}<span class="opt-zh zh-line">${o.zh}</span>
+                  </div>
+                `
+                  )
+                  .join("")}
+              </div>
+            `
+            : "";
+
+          const subItemsHtml = p.subItems
+            ? `
+              <ul class="clean-sublist">
+                ${p.subItems
+                  .map(
+                    (si) => `
+                  <li>
+                    <div class="sublist-en en-line"><strong>${si.key}</strong> ${si.en}</div>
+                    <div class="sublist-zh zh-line"><strong>${si.key}</strong> ${si.zh}</div>
+                  </li>
+                `
+                  )
+                  .join("")}
+              </ul>
+            `
+            : "";
+
+          let figHtml = "";
+          if (p.figure) {
+            if (p.figure.type === "image") {
+              figHtml = `
+                <div class="figure-wrap">
+                  <img src="${p.figure.src}" alt="${p.figure.caption}" data-zoom="true" />
+                  <div class="figure-cap">${p.figure.caption}（撳圖放大）</div>
+                </div>
+              `;
+            } else if (p.figure.type === "masks") {
+              figHtml = `<div class="figure-wrap">${buildMasksSVG()}<div class="figure-cap">${p.figure.caption}</div></div>`;
+            } else if (p.figure.type === "spectra") {
+              figHtml = `<div class="figure-wrap">${buildSpectraSVG()}<div class="figure-cap">${p.figure.caption}</div></div>`;
+            }
+          }
+
+          return `
+            <div class="subq-group">
+              <div class="question-box">
+                <p class="subq-lead en-line"><span class="subq-lead-label">${p.label}</span>${p.en}</p>
+                <p class="subq-zh-sub zh-line"><span class="subq-lead-label">${langMode === "zh" ? p.label : ""}</span>${p.zh}</p>
+                ${matrixHtml}
+                ${optionsHtml}
+                ${subItemsHtml}
+                ${figHtml}
+              </div>
+
+              <div class="solution-box">
+                <button class="solution-trigger" data-solkey="${solKey}">
+                  <span>${isOpen ? "▾ 完整解答（點做 ＋ 步驟拆解）" : "▸ 展開完整解答（點做 ＋ 步驟拆解）"}</span>
+                  <span style="font-size:0.8rem; font-weight:500;">${p.label}</span>
+                </button>
+                <div class="solution-body ${isOpen ? "" : "hidden"}" id="sol-${solKey}">
+                  ${renderWalkthrough(p.walkthrough)}
+                  <details class="exam-en-details">
+                    <summary>📝 考場極簡英文寫法（可直接抄落試卷）</summary>
+                    <ul class="exam-en-list">
+                      ${p.examEnglish.map((line) => `<li>${line}</li>`).join("")}
+                    </ul>
+                  </details>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("")}
+
+      <div class="tip-strip">💡 <strong>避伏貼士：</strong>${q.tip}</div>
+
+      <div class="pager-row">
+        <button class="pager-btn" id="prevQ" ${currentQIdx === 0 ? "disabled" : ""}>← 上一題</button>
+        <span style="font-size:0.86rem; color:var(--ink-muted);">${currentQIdx + 1} / ${data.questions.length}</span>
+        <button class="pager-btn primary" id="nextQ" ${currentQIdx === data.questions.length - 1 ? "disabled" : ""}>下一題 →</button>
+      </div>
+    `;
+
+    // Bind Part B events
+    stage.querySelectorAll("[data-lang]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const id = btn.dataset.master;
-        if (state.masteredQ.has(id)) state.masteredQ.delete(id);
-        else state.masteredQ.add(id);
-        saveState();
-        renderQuestions();
+        langMode = btn.dataset.lang;
+        applyLangClass();
+        renderPartB(stage);
       });
     });
 
-    container.querySelectorAll("[data-subsol]").forEach((btn) => {
+    stage.querySelectorAll("[data-qidx]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const key = btn.dataset.subsol;
-        const box = document.getElementById(`sol-${key}`);
-        const label = key.split("-").pop();
-        if (state.openSubSolutions.has(key)) {
-          state.openSubSolutions.delete(key);
-          box.classList.add("hidden");
-          btn.textContent = `▸ 顯示 ${label} 答案解析`;
-        } else {
-          state.openSubSolutions.add(key);
-          box.classList.remove("hidden");
-          btn.textContent = `▾ 收起 ${label} 答案`;
-        }
-        saveState();
+        currentQIdx = parseInt(btn.dataset.qidx, 10);
+        renderPartB(stage);
+        window.scrollTo({ top: 0, behavior: "smooth" });
       });
     });
 
-    container.querySelectorAll("img[data-zoom]").forEach((img) => {
+    document.getElementById("masterQBtn").addEventListener("click", () => {
+      if (state.masteredQ.has(q.id)) state.masteredQ.delete(q.id);
+      else state.masteredQ.add(q.id);
+      saveState();
+      updateHeaderProgress();
+      renderPartB(stage);
+    });
+
+    document.getElementById("toggleAllSolBtn").addEventListener("click", () => {
+      if (allPartsOpen) {
+        q.parts.forEach((p) => state.openSol.delete(`${q.id}-${p.label}`));
+      } else {
+        q.parts.forEach((p) => state.openSol.add(`${q.id}-${p.label}`));
+      }
+      saveState();
+      renderPartB(stage);
+    });
+
+    stage.querySelectorAll("[data-solkey]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.solkey;
+        if (state.openSol.has(key)) state.openSol.delete(key);
+        else state.openSol.add(key);
+        saveState();
+        renderPartB(stage);
+      });
+    });
+
+    document.getElementById("prevQ").addEventListener("click", () => {
+      if (currentQIdx > 0) {
+        currentQIdx--;
+        renderPartB(stage);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    document.getElementById("nextQ").addEventListener("click", () => {
+      if (currentQIdx < data.questions.length - 1) {
+        currentQIdx++;
+        renderPartB(stage);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    stage.querySelectorAll("img[data-zoom]").forEach((img) => {
       img.addEventListener("click", () => openLightbox(img.src, img.alt));
     });
 
-    renderMath(container);
+    renderMath(stage);
   }
 
-  // --- Render Original PPT Examples ---
-  function renderPptExamples() {
-    const grid = document.getElementById("pptGrid");
+  // --- TAB: PPT 16 EXAMPLES ---
+  function renderPpt(stage) {
     const filtered = data.pptExamples.filter((item) => {
       if (pptFilter === "all") return true;
       if (pptFilter === "top6") return item.top6;
       return item.week === pptFilter;
     });
 
-    grid.innerHTML = filtered
-      .map((item) => {
-        const done = state.masteredPpt.has(item.id);
-        const revealed = state.revealedPpt.has(item.id);
-        return `
-          <div class="ppt-card ${done ? "done" : ""}">
-            <div class="ppt-card-top">
-              <div class="ppt-badges">
-                <span class="q-week-badge">${item.week}</span>
-                ${item.top6 ? '<span class="q-tag-badge critical">★ Top 6 必背</span>' : ""}
-              </div>
-              <button class="master-btn ${done ? "done" : ""}" data-ppt-done="${item.id}" style="padding: 4px 10px; font-size: 0.78rem;">
-                ${done ? "✓ 背熟" : "標記背熟"}
-              </button>
-            </div>
-            <h3 class="ppt-title">${item.title}</h3>
-            <p class="ppt-prompt">${item.prompt}</p>
-            <div class="ppt-answer-box ${revealed ? "" : "masked"}" data-ppt-reveal="${item.id}">
-              ${revealed ? item.answer : "撳呢度顯示原裝標準答案"}
-            </div>
-          </div>
-        `;
-      })
-      .join("");
+    stage.innerHTML = `
+      <div style="margin-bottom: 16px;">
+        <h2 style="margin: 0 0 4px; font-size: 1.24rem;">原裝 PPT 16 題數字速記（防原題照抄）</h2>
+        <p style="margin: 0; font-size: 0.88rem; color: var(--ink-muted);">撳每張卡嘅黃色答案框即可遮住／揭開抽背。</p>
+      </div>
 
-    grid.querySelectorAll("[data-ppt-done]").forEach((btn) => {
+      <div class="filter-bar">
+        <div class="filter-pills">
+          ${["all", "top6", "W7", "W8", "W9", "W10", "W11", "W13"]
+            .map((f) => {
+              const label = f === "all" ? "全部 (16)" : f === "top6" ? "★ Top 6 必背" : f;
+              return `<button class="fpill ${pptFilter === f ? "active" : ""}" data-pf="${f}">${label}</button>`;
+            })
+            .join("")}
+        </div>
+        <button class="outline-btn" id="maskAllPptBtn">${pptMaskAll ? "全部顯示答案" : "🙈 全部遮住抽背"}</button>
+      </div>
+
+      ${filtered
+        .map((item) => {
+          const done = state.masteredPpt.has(item.id);
+          const rev = state.revealedPpt.has(item.id);
+          return `
+            <div class="ppt-item ${done ? "done" : ""}">
+              <div class="ppt-item-head">
+                <div style="display:flex; gap:6px;">
+                  <span class="tag">${item.week}</span>
+                  ${item.top6 ? '<span class="tag danger">★ 必背</span>' : ""}
+                </div>
+                <button class="outline-btn ${done ? "done" : ""}" data-pdone="${item.id}" style="padding:3px 10px;">
+                  ${done ? "✓ 已背熟" : "標記背熟"}
+                </button>
+              </div>
+              <h3>${item.title}</h3>
+              <p>${item.prompt}</p>
+              <div class="ppt-ans ${rev ? "" : "masked"}" data-prev="${item.id}">
+                ${rev ? item.answer : "撳呢度顯示標準答案"}
+              </div>
+            </div>
+          `;
+        })
+        .join("")}
+    `;
+
+    stage.querySelectorAll("[data-pf]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const id = btn.dataset.pptDone;
-        if (state.masteredPpt.has(id)) state.masteredPpt.delete(id);
-        else state.masteredPpt.add(id);
-        saveState();
-        updateProgressUI();
-        renderPptExamples();
+        pptFilter = btn.dataset.pf;
+        renderPpt(stage);
       });
     });
 
-    grid.querySelectorAll("[data-ppt-reveal]").forEach((box) => {
+    document.getElementById("maskAllPptBtn").addEventListener("click", () => {
+      pptMaskAll = !pptMaskAll;
+      if (pptMaskAll) state.revealedPpt.clear();
+      else data.pptExamples.forEach((p) => state.revealedPpt.add(p.id));
+      saveState();
+      renderPpt(stage);
+    });
+
+    stage.querySelectorAll("[data-pdone]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.pdone;
+        if (state.masteredPpt.has(id)) state.masteredPpt.delete(id);
+        else state.masteredPpt.add(id);
+        saveState();
+        renderPpt(stage);
+      });
+    });
+
+    stage.querySelectorAll("[data-prev]").forEach((box) => {
       box.addEventListener("click", () => {
-        const id = box.dataset.pptReveal;
+        const id = box.dataset.prev;
         if (state.revealedPpt.has(id)) state.revealedPpt.delete(id);
         else state.revealedPpt.add(id);
         saveState();
-        renderPptExamples();
+        renderPpt(stage);
       });
     });
   }
 
-  // --- Interactive Calculators ---
-  function initLabCalculators() {
-    const matrixWrap = document.getElementById("matrixInputs");
-    const defaultVals = [4, 10, 20, 8, 255, 12, 6, 14, 16];
-    matrixWrap.innerHTML = defaultVals
-      .map((v, i) => `<input type="number" class="m-cell" data-idx="${i}" value="${v}" />`)
-      .join("");
+  // --- TAB: EN-ZH GLOSSARY ---
+  function renderGlossary(stage) {
+    const q = glossaryQuery.trim().toLowerCase();
+    const list = data.glossary.filter(
+      (g) => !q || g.en.toLowerCase().includes(q) || g.zh.toLowerCase().includes(q) || g.week.toLowerCase().includes(q)
+    );
 
-    function calcMatrix() {
-      const vals = [...matrixWrap.querySelectorAll(".m-cell")].map((el) => parseFloat(el.value) || 0);
+    stage.innerHTML = `
+      <div style="margin-bottom: 14px;">
+        <h2 style="margin: 0 0 4px; font-size: 1.24rem;">英中術語對照表</h2>
+        <p style="margin: 0; font-size: 0.88rem; color: var(--ink-muted);">考卷全英文，溫熟呢 30 個高頻詞就唔會睇唔明題目問咩。</p>
+      </div>
+      <input type="text" class="search-input" id="glossSearch" placeholder="搜尋英文術語、中文或週數（例如 ringing, huffman, W9）..." value="${glossaryQuery}" />
+      <div class="card" style="padding: 8px 18px;">
+        <table class="clean-table">
+          <thead><tr><th>週數</th><th>英文術語</th><th>中文白話意思</th></tr></thead>
+          <tbody>
+            ${list.map((g) => `<tr><td>${g.week}</td><td><strong>${g.en}</strong></td><td>${g.zh}</td></tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    const input = document.getElementById("glossSearch");
+    input.addEventListener("input", () => {
+      glossaryQuery = input.value;
+      renderGlossary(stage);
+      const next = document.getElementById("glossSearch");
+      next.focus();
+      next.setSelectionRange(next.value.length, next.value.length);
+    });
+  }
+
+  // --- TAB: LAB CALCULATORS ---
+  function renderLab(stage) {
+    stage.innerHTML = `
+      <div style="margin-bottom: 16px;">
+        <h2 style="margin: 0 0 4px; font-size: 1.24rem;">改數自測計算器</h2>
+        <p style="margin: 0; font-size: 0.88rem; color: var(--ink-muted);">試下改唔同數字自己手計一次，再用下面即刻對答案。</p>
+      </div>
+
+      <div class="lab-card">
+        <h3>1. 3×3 空間濾波器手算驗算</h3>
+        <div class="preset-row">
+          <button class="mini-btn" data-mat="b10">B-10 題目</button>
+          <button class="mini-btn" data-mat="ppt">PPT 幾何均值 (8.77)</button>
+          <button class="mini-btn" data-mat="pepper">Pepper 中心=0</button>
+        </div>
+        <div class="matrix-inputs" id="matInputs"></div>
+        <div class="lab-out" id="matOut"></div>
+      </div>
+
+      <div class="lab-card">
+        <h3>2. 2D FFT vs 直接空間捲積乘法量</h3>
+        <div class="preset-row">
+          <button class="mini-btn" data-fft="512,32">PPT 原題 (512 / 32)</button>
+          <button class="mini-btn" data-fft="256,16">改數 (256 / 16)</button>
+        </div>
+        <div class="lab-form">
+          <label>影像邊長 N<input type="number" id="fftN" value="512" /></label>
+          <label>濾波器邊長 K<input type="number" id="fftK" value="32" /></label>
+        </div>
+        <div class="lab-out" id="fftOut"></div>
+      </div>
+
+      <div class="lab-card">
+        <h3>3. RANSAC 試驗次數 S</h3>
+        <div class="preset-row">
+          <button class="mini-btn" data-ran="0.99,0.3,3">PPT k=3 (168)</button>
+          <button class="mini-btn" data-ran="0.99,0.3,4">PPT k=4 (566)</button>
+        </div>
+        <div class="lab-form">
+          <label>成功率 P<input type="number" id="ranP" value="0.99" step="0.01" /></label>
+          <label>內點率 q<input type="number" id="ranQ" value="0.3" step="0.05" /></label>
+          <label>點對數 k<input type="number" id="ranK" value="3" step="1" /></label>
+        </div>
+        <div class="lab-out" id="ranOut"></div>
+      </div>
+
+      <div class="lab-card">
+        <h3>4. CNN 卷積層參數量</h3>
+        <div class="preset-row">
+          <button class="mini-btn" data-cnn="3,3,3,96">PPT 原題 (27 / 2592)</button>
+          <button class="mini-btn" data-cnn="64,3,3,128">改數 (64ch → 128)</button>
+        </div>
+        <div class="lab-form">
+          <label>C_in<input type="number" id="cnnCin" value="3" /></label>
+          <label>K_h<input type="number" id="cnnKh" value="3" /></label>
+          <label>K_w<input type="number" id="cnnKw" value="3" /></label>
+          <label>Filters<input type="number" id="cnnF" value="96" /></label>
+        </div>
+        <div class="lab-out" id="cnnOut"></div>
+      </div>
+    `;
+
+    // Matrix
+    const matWrap = document.getElementById("matInputs");
+    const initMat = [4, 10, 20, 8, 255, 12, 6, 14, 16];
+    matWrap.innerHTML = initMat.map((v) => `<input type="number" value="${v}" />`).join("");
+    function calcMat() {
+      const vals = [...matWrap.querySelectorAll("input")].map((i) => parseFloat(i.value) || 0);
       const sorted = [...vals].sort((a, b) => a - b);
-      const median = sorted[4];
-      const alphaTrim = sorted.slice(1, 8).reduce((a, b) => a + b, 0) / 7;
-      const midpoint = (sorted[0] + sorted[8]) / 2;
-      const arith = vals.reduce((a, b) => a + b, 0) / 9;
-
       const hasZero = vals.some((v) => v <= 0);
       const geo = hasZero ? "0（有 0 → 失效）" : Math.pow(vals.reduce((a, b) => a * b, 1), 1 / 9).toFixed(2);
       const harm = hasZero ? "除以 0 → 失效" : (9 / vals.reduce((a, b) => a + 1 / b, 0)).toFixed(2);
-      const contraPos = (() => {
-        const num = vals.reduce((a, b) => a + Math.pow(b, 2.5), 0);
-        const den = vals.reduce((a, b) => a + Math.pow(b, 1.5), 0);
-        return den === 0 ? "N/A" : (num / den).toFixed(2);
-      })();
-
-      document.getElementById("matrixResults").innerHTML = `
-        <div class="res-line"><span>排序後</span><strong>[${sorted.join(", ")}]</strong></div>
-        <div class="res-line"><span>Median Filter</span><strong>${median}</strong></div>
-        <div class="res-line"><span>Alpha-Trimmed (d=2)</span><strong>${alphaTrim.toFixed(2)}</strong></div>
-        <div class="res-line"><span>Midpoint Filter</span><strong>${midpoint.toFixed(2)}</strong></div>
-        <div class="res-line"><span>Arithmetic Mean (Q=0)</span><strong>${arith.toFixed(2)}</strong></div>
-        <div class="res-line"><span>Geometric Mean</span><strong>${geo}</strong></div>
-        <div class="res-line"><span>Harmonic Mean (Q=-1)</span><strong>${harm}</strong></div>
-        <div class="res-line"><span>Contraharmonic (Q=+1.5)</span><strong>${contraPos}</strong></div>
+      document.getElementById("matOut").innerHTML = `
+        <div class="lab-line"><span>排序後</span><strong>[${sorted.join(", ")}]</strong></div>
+        <div class="lab-line"><span>Median</span><strong>${sorted[4]}</strong></div>
+        <div class="lab-line"><span>Alpha-Trimmed (d=2)</span><strong>${(sorted.slice(1, 8).reduce((a, b) => a + b, 0) / 7).toFixed(2)}</strong></div>
+        <div class="lab-line"><span>Midpoint</span><strong>${((sorted[0] + sorted[8]) / 2).toFixed(2)}</strong></div>
+        <div class="lab-line"><span>Geometric Mean</span><strong>${geo}</strong></div>
+        <div class="lab-line"><span>Harmonic Mean</span><strong>${harm}</strong></div>
       `;
     }
-
-    matrixWrap.addEventListener("input", calcMatrix);
-    document.querySelectorAll("[data-matrix]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const presets = {
-          b10: [4, 10, 20, 8, 255, 12, 6, 14, 16],
-          ppt: [5, 16, 22, 6, 3, 18, 12, 3, 15],
-          pepper: [4, 10, 20, 8, 0, 12, 6, 14, 16]
-        };
-        const arr = presets[btn.dataset.matrix];
-        matrixWrap.querySelectorAll(".m-cell").forEach((el, i) => (el.value = arr[i]));
-        calcMatrix();
+    matWrap.addEventListener("input", calcMat);
+    stage.querySelectorAll("[data-mat]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const p = { b10: [4, 10, 20, 8, 255, 12, 6, 14, 16], ppt: [5, 16, 22, 6, 3, 18, 12, 3, 15], pepper: [4, 10, 20, 8, 0, 12, 6, 14, 16] }[b.dataset.mat];
+        matWrap.querySelectorAll("input").forEach((el, i) => (el.value = p[i]));
+        calcMat();
       });
     });
-    calcMatrix();
+    calcMat();
 
-    const fftN = document.getElementById("fftN");
-    const fftK = document.getElementById("fftK");
+    // FFT
+    const fN = document.getElementById("fftN"), fK = document.getElementById("fftK");
     function calcFft() {
-      const N = Math.max(2, parseInt(fftN.value, 10) || 512);
-      const K = Math.max(1, parseInt(fftK.value, 10) || 32);
-      const logN = Math.log2(N);
+      const N = Math.max(2, parseInt(fN.value, 10) || 512), K = Math.max(1, parseInt(fK.value, 10) || 32);
       const direct = N * N * K * K;
-      const one2D = 2 * N * N * logN;
-      const fftTotal = Math.round(3 * one2D + N * N);
-      document.getElementById("fftResults").innerHTML = `
-        <div class="res-line"><span>log₂(N)</span><strong>${logN.toFixed(2)}</strong></div>
-        <div class="res-line"><span>直接捲積 N²·K²</span><strong>${direct.toLocaleString()}</strong></div>
-        <div class="res-line"><span>單次 2D FFT</span><strong>${Math.round(one2D).toLocaleString()}</strong></div>
-        <div class="res-line"><span>3 次 2D FFT + N² 點乘</span><strong>${fftTotal.toLocaleString()}</strong></div>
-        <div class="res-line"><span>加速倍數</span><strong>~${(direct / fftTotal).toFixed(2)}×</strong></div>
+      const fftTotal = Math.round(6 * N * N * Math.log2(N) + N * N);
+      document.getElementById("fftOut").innerHTML = `
+        <div class="lab-line"><span>直接空間捲積 N²·K²</span><strong>${direct.toLocaleString()}</strong></div>
+        <div class="lab-line"><span>2D FFT (6N²log₂N + N²)</span><strong>${fftTotal.toLocaleString()}</strong></div>
+        <div class="lab-line"><span>加速倍數</span><strong>~${(direct / fftTotal).toFixed(2)}×</strong></div>
       `;
     }
-    fftN.addEventListener("input", calcFft);
-    fftK.addEventListener("input", calcFft);
-    document.querySelectorAll("[data-fft]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const [n, k] = btn.dataset.fft.split(",");
-        fftN.value = n;
-        fftK.value = k;
-        calcFft();
-      });
+    [fN, fK].forEach((e) => e.addEventListener("input", calcFft));
+    stage.querySelectorAll("[data-fft]").forEach((b) => {
+      b.addEventListener("click", () => { const [n, k] = b.dataset.fft.split(","); fN.value = n; fK.value = k; calcFft(); });
     });
     calcFft();
 
-    const rP = document.getElementById("ransacP");
-    const rQ = document.getElementById("ransacQ");
-    const rK = document.getElementById("ransacK");
-    function calcRansac() {
-      const P = Math.min(0.99999, Math.max(0.001, parseFloat(rP.value) || 0.99));
-      const q = Math.min(0.999, Math.max(0.01, parseFloat(rQ.value) || 0.3));
-      const k = Math.max(1, parseInt(rK.value, 10) || 3);
-      const qk = Math.pow(q, k);
-      const S = Math.log(1 - P) / Math.log(1 - qk);
-      document.getElementById("ransacResults").innerHTML = `
-        <div class="res-line"><span>公式代入</span><strong>log(${(1 - P).toFixed(4)}) / log(${(1 - qk).toFixed(4)})</strong></div>
-        <div class="res-line"><span>精確值 S</span><strong>${S.toFixed(2)}</strong></div>
-        <div class="res-line"><span>試驗次數 (ceil)</span><strong>${Math.ceil(S)} trials</strong></div>
+    // RANSAC
+    const rP = document.getElementById("ranP"), rQ = document.getElementById("ranQ"), rK = document.getElementById("ranK");
+    function calcRan() {
+      const P = parseFloat(rP.value) || 0.99, q = parseFloat(rQ.value) || 0.3, k = parseInt(rK.value, 10) || 3;
+      const S = Math.log(1 - P) / Math.log(1 - Math.pow(q, k));
+      document.getElementById("ranOut").innerHTML = `
+        <div class="lab-line"><span>精確值 S</span><strong>${S.toFixed(2)}</strong></div>
+        <div class="lab-line"><span>試驗次數 (ceil)</span><strong>${Math.ceil(S)} trials</strong></div>
       `;
     }
-    [rP, rQ, rK].forEach((el) => el.addEventListener("input", calcRansac));
-    document.querySelectorAll("[data-ransac]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const [p, q, k] = btn.dataset.ransac.split(",");
-        rP.value = p;
-        rQ.value = q;
-        rK.value = k;
-        calcRansac();
-      });
+    [rP, rQ, rK].forEach((e) => e.addEventListener("input", calcRan));
+    stage.querySelectorAll("[data-ran]").forEach((b) => {
+      b.addEventListener("click", () => { const [p, q, k] = b.dataset.ran.split(","); rP.value = p; rQ.value = q; rK.value = k; calcRan(); });
     });
-    calcRansac();
+    calcRan();
 
-    const cCin = document.getElementById("cnnCin");
-    const cKh = document.getElementById("cnnKh");
-    const cKw = document.getElementById("cnnKw");
-    const cF = document.getElementById("cnnF");
+    // CNN
+    const c1 = document.getElementById("cnnCin"), c2 = document.getElementById("cnnKh"), c3 = document.getElementById("cnnKw"), c4 = document.getElementById("cnnF");
     function calcCnn() {
-      const cin = Math.max(1, parseInt(cCin.value, 10) || 3);
-      const kh = Math.max(1, parseInt(cKh.value, 10) || 3);
-      const kw = Math.max(1, parseInt(cKw.value, 10) || 3);
-      const f = Math.max(1, parseInt(cF.value, 10) || 96);
-      const perFilter = kh * kw * cin;
-      const totalNoBias = perFilter * f;
-      document.getElementById("cnnResults").innerHTML = `
-        <div class="res-line"><span>每個 Filter</span><strong>${perFilter.toLocaleString()}</strong></div>
-        <div class="res-line"><span>全層（唔計 Bias）</span><strong>${totalNoBias.toLocaleString()}</strong></div>
-        <div class="res-line"><span>全層（計埋 Bias）</span><strong>${(totalNoBias + f).toLocaleString()}</strong></div>
+      const per = (parseInt(c1.value, 10) || 1) * (parseInt(c2.value, 10) || 1) * (parseInt(c3.value, 10) || 1);
+      const f = parseInt(c4.value, 10) || 1;
+      document.getElementById("cnnOut").innerHTML = `
+        <div class="lab-line"><span>每個 Filter</span><strong>${per.toLocaleString()}</strong></div>
+        <div class="lab-line"><span>全層（唔計 Bias）</span><strong>${(per * f).toLocaleString()}</strong></div>
+        <div class="lab-line"><span>全層（計 Bias）</span><strong>${(per * f + f).toLocaleString()}</strong></div>
       `;
     }
-    [cCin, cKh, cKw, cF].forEach((el) => el.addEventListener("input", calcCnn));
-    document.querySelectorAll("[data-cnn]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const [cin, kh, kw, f] = btn.dataset.cnn.split(",");
-        cCin.value = cin;
-        cKh.value = kh;
-        cKw.value = kw;
-        cF.value = f;
-        calcCnn();
-      });
+    [c1, c2, c3, c4].forEach((e) => e.addEventListener("input", calcCnn));
+    stage.querySelectorAll("[data-cnn]").forEach((b) => {
+      b.addEventListener("click", () => { const [a, x, y, f] = b.dataset.cnn.split(","); c1.value = a; c2.value = x; c3.value = y; c4.value = f; calcCnn(); });
     });
     calcCnn();
   }
 
-  // --- Navigation & Global Events ---
-  function switchView(view) {
-    currentView = view;
-    document.querySelectorAll(".mode-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.view === view);
+  // --- Router & Lightbox ---
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll("#topNav .nav-link").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.tab === tab);
     });
-    document.querySelectorAll(".view-panel").forEach((p) => {
-      p.classList.toggle("active", p.id === `view-${view}`);
-    });
-    document.getElementById("questionNavSection").style.display = view === "partb" ? "block" : "none";
+    const stage = document.getElementById("mainStage");
+    if (tab === "home") renderHome(stage);
+    else if (tab === "partb") renderPartB(stage);
+    else if (tab === "ppt") renderPpt(stage);
+    else if (tab === "glossary") renderGlossary(stage);
+    else if (tab === "lab") renderLab(stage);
+    else renderWeekNote(stage, tab);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  function openLightbox(src, caption) {
+  function openLightbox(src, cap) {
     const lb = document.getElementById("lightbox");
     document.getElementById("lightboxImg").src = src;
-    document.getElementById("lightboxCaption").textContent = caption || "";
+    document.getElementById("lightboxCaption").textContent = cap || "";
     lb.classList.add("open");
     lb.setAttribute("aria-hidden", "false");
   }
@@ -738,132 +849,17 @@
     lb.setAttribute("aria-hidden", "true");
   }
 
-  function closeMobileSidebar() {
-    document.getElementById("sidebar").classList.remove("open");
-    document.getElementById("sidebarBackdrop").classList.remove("open");
-  }
-
-  function bindGlobalEvents() {
-    document.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        switchView(btn.dataset.view);
-        closeMobileSidebar();
-      });
-    });
-
-    document.getElementById("toggleLogisticsBtn").addEventListener("click", (e) => {
-      const body = document.getElementById("logisticsBody");
-      const collapsed = body.classList.toggle("collapsed");
-      e.target.textContent = collapsed ? "展開規則" : "收起規則";
-    });
-
-    document.getElementById("modeFocusBtn").addEventListener("click", () => {
-      displayMode = "focus";
-      document.getElementById("modeFocusBtn").classList.add("active");
-      document.getElementById("modeListBtn").classList.remove("active");
-      renderQuestions();
-    });
-
-    document.getElementById("modeListBtn").addEventListener("click", () => {
-      displayMode = "list";
-      document.getElementById("modeListBtn").classList.add("active");
-      document.getElementById("modeFocusBtn").classList.remove("active");
-      renderQuestions();
-    });
-
-    document.getElementById("prevQBtn").addEventListener("click", () => {
-      if (currentQIndex > 0) {
-        currentQIndex--;
-        renderQuestions();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-    });
-
-    document.getElementById("nextQBtn").addEventListener("click", () => {
-      if (currentQIndex < data.questions.length - 1) {
-        currentQIndex++;
-        renderQuestions();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-    });
-
-    document.getElementById("toggleQuizModeBtn").addEventListener("click", (e) => {
-      quizMode = !quizMode;
-      if (quizMode) {
-        state.openSubSolutions.clear();
-        e.target.textContent = "👁 展開全部答案";
-        e.target.classList.add("active");
-      } else {
-        allSubqKeys().forEach((k) => state.openSubSolutions.add(k));
-        e.target.textContent = "🙈 遮住全部答案";
-        e.target.classList.remove("active");
-      }
-      saveState();
-      renderQuestions();
-    });
-
-    document.getElementById("toggleZhBtn").addEventListener("click", (e) => {
-      showZh = !showZh;
-      document.body.classList.toggle("hide-zh", !showZh);
-      e.target.textContent = showZh ? "中英對照：開" : "只睇英文考題";
-    });
-
-    document.querySelectorAll("#pptFilters .pill").forEach((pill) => {
-      pill.addEventListener("click", () => {
-        pptFilter = pill.dataset.pptFilter;
-        document.querySelectorAll("#pptFilters .pill").forEach((p) => {
-          p.classList.toggle("active", p.dataset.pptFilter === pptFilter);
-        });
-        renderPptExamples();
-      });
-    });
-
-    document.getElementById("togglePptMaskBtn").addEventListener("click", (e) => {
-      pptMaskAll = !pptMaskAll;
-      if (pptMaskAll) {
-        state.revealedPpt.clear();
-        e.target.textContent = "👁 全部顯示答案";
-        e.target.classList.add("active");
-      } else {
-        data.pptExamples.forEach((p) => state.revealedPpt.add(p.id));
-        e.target.textContent = "🙈 全部遮住答案（抽背）";
-        e.target.classList.remove("active");
-      }
-      saveState();
-      renderPptExamples();
-    });
-
-    document.getElementById("resetProgressBtn").addEventListener("click", () => {
-      if (confirm("確定重設所有溫習進度嗎？")) {
-        state.masteredQ.clear();
-        state.masteredPpt.clear();
-        saveState();
-        renderQuestions();
-        renderPptExamples();
-      }
-    });
-
-    document.getElementById("lightboxClose").addEventListener("click", closeLightbox);
-    document.getElementById("lightbox").addEventListener("click", (e) => {
-      if (e.target.id === "lightbox") closeLightbox();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeLightbox();
-    });
-
-    document.getElementById("menuToggle").addEventListener("click", () => {
-      document.getElementById("sidebar").classList.add("open");
-      document.getElementById("sidebarBackdrop").classList.add("open");
-    });
-    document.getElementById("sidebarBackdrop").addEventListener("click", closeMobileSidebar);
-  }
-
   window.addEventListener("DOMContentLoaded", () => {
-    renderLogistics();
-    renderQuestions();
-    renderPptExamples();
-    initLabCalculators();
-    bindGlobalEvents();
+    document.querySelectorAll("#topNav .nav-link").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById("lightboxClose").addEventListener("click", closeLightbox);
+    document.getElementById("lightbox").addEventListener("click", (e) => { if (e.target.id === "lightbox") closeLightbox(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
+
+    updateHeaderProgress();
+    applyLangClass();
+    switchTab("partb");
     window.addEventListener("load", () => renderMath(document.body));
   });
 })();

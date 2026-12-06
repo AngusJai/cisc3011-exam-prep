@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CISC3011 Digital Image Processing — Final Exam 溫習手冊</title>
+  <title>CISC3011 Final 溫習站 — 數位影像處理期末考 (Weeks 7–14)</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,245 +16,41 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Mobile Top Bar -->
-    <header class="mobile-header">
-      <button id="menuToggle" class="icon-btn" aria-label="開啟目錄">☰</button>
-      <div class="mobile-title">CISC3011 Final 溫習手冊</div>
-      <div class="mobile-progress" id="mobileProgress">0/10</div>
+  <div class="page-wrap">
+    <!-- Clean Editorial Header (matching CISC3011 溫習站 style) -->
+    <header class="site-header">
+      <div class="header-top">
+        <div>
+          <h1 class="site-title">CISC3011 溫習站</h1>
+          <p class="site-sub">數位影像處理 · 期末考 Weeks 7–14（手把手點做 ＋ 中英對照）</p>
+        </div>
+        <div class="header-progress" id="headerProgress">已溫熟 0 / 10 題</div>
+      </div>
+
+      <nav class="top-nav" id="topNav" aria-label="章節與功能導覽">
+        <button class="nav-link" data-tab="home">首頁</button>
+        <button class="nav-link" data-tab="w7">W7 特徵</button>
+        <button class="nav-link" data-tab="w8">W8 金字塔</button>
+        <button class="nav-link" data-tab="w9">W9 頻域DFT</button>
+        <button class="nav-link" data-tab="w10">W10 匹配</button>
+        <button class="nav-link" data-tab="w11">W11 壓縮</button>
+        <button class="nav-link" data-tab="w12">W12 色彩</button>
+        <button class="nav-link" data-tab="w13">W13–14 去噪&CNN</button>
+        <button class="nav-link" data-tab="ppt">速記16題</button>
+        <button class="nav-link" data-tab="glossary">英中對照</button>
+        <button class="nav-link active" data-tab="partb">B題庫</button>
+        <button class="nav-link" data-tab="lab">計算驗算</button>
+      </nav>
     </header>
 
-    <!-- Sidebar -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-brand">
-        <div class="course-code">UM · 2026-1 · CISC3011</div>
-        <h1>Digital Image Processing</h1>
-        <p class="brand-sub">Final Exam 考前衝刺溫習網</p>
-      </div>
-
-      <div class="progress-panel">
-        <div class="progress-row">
-          <span>Part B 大題進度</span>
-          <strong id="partBProgressText">0 / 10</strong>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="partBProgressBar" style="width: 0%"></div>
-        </div>
-        <div class="progress-row" style="margin-top: 10px;">
-          <span>原裝 PPT 例題抽背</span>
-          <strong id="pptProgressText">0 / 16</strong>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill emerald" id="pptProgressBar" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <nav class="mode-nav" aria-label="主要模式">
-        <button class="mode-btn active" data-view="partb">
-          <span class="mode-icon">📝</span>
-          <span>Part B 10 題特訓</span>
-        </button>
-        <button class="mode-btn" data-view="ppt">
-          <span class="mode-icon">⚡</span>
-          <span>原裝 PPT 例題速查</span>
-        </button>
-        <button class="mode-btn" data-view="lab">
-          <span class="mode-icon">🧮</span>
-          <span>改數自測計算器</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-section" id="questionNavSection">
-        <div class="sidebar-section-title">選擇題目 (B-1 ~ B-10)</div>
-        <ul class="q-nav-list" id="questionNavList"></ul>
-      </div>
-
-      <div class="sidebar-footer">
-        <button id="resetProgressBtn" class="text-btn">重設溫習進度</button>
-      </div>
-    </aside>
-
-    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-
-    <!-- Main Workspace -->
-    <main class="main-content">
-      <!-- Compact Zero-Point Trap Banner (collapsed by default so questions are immediate) -->
-      <section class="logistics-banner" id="logisticsBanner">
-        <div class="logistics-header">
-          <div class="logistics-summary">
-            <span class="badge-danger">零分雷區</span>
-            <span class="logistics-inline-text">① 卷面 Pledge 必簽　② 草稿紙必交　③ 唔確定寫 Assumption + 先寫公式</span>
-          </div>
-          <button class="subtle-btn" id="toggleLogisticsBtn">展開規則</button>
-        </div>
-        <div class="logistics-body collapsed" id="logisticsBody">
-          <div class="logistics-grid">
-            <div class="logistics-box trap-box">
-              <h3>必避零分陷阱（切記！）</h3>
-              <ul id="zeroPointList"></ul>
-            </div>
-            <div class="logistics-box format-box">
-              <h3>試卷結構 (Closed-book)</h3>
-              <ul id="examFormatList"></ul>
-            </div>
-            <div class="logistics-box tips-box">
-              <h3>考場搶分技巧</h3>
-              <ul id="examTipsList"></ul>
-            </div>
-          </div>
-          <div class="strategy-strip" id="strategyStrip"></div>
-        </div>
-      </section>
-
-      <!-- VIEW 1: PART B 10 QUESTIONS -->
-      <section class="view-panel active" id="view-partb">
-        <!-- Control Bar -->
-        <div class="toolbar">
-          <div class="filter-group">
-            <button class="pill active" id="modeFocusBtn">逐題專注模式</button>
-            <button class="pill" id="modeListBtn">全部清單模式</button>
-          </div>
-          <div class="action-group">
-            <button class="control-btn" id="toggleQuizModeBtn">🙈 遮住全部答案</button>
-            <button class="control-btn" id="toggleZhBtn">中英對照：開</button>
-          </div>
-        </div>
-
-        <!-- Horizontal Question Stepper (Focus mode) -->
-        <div class="q-stepper" id="questionStepper"></div>
-
-        <!-- Question Cards Container -->
-        <div id="questionsContainer" class="questions-stack"></div>
-
-        <!-- Bottom Prev/Next Pager (Focus mode) -->
-        <div class="pager-bar" id="pagerBar">
-          <button class="pager-btn" id="prevQBtn">← 上一題</button>
-          <span class="pager-status" id="pagerStatus">第 1 / 10 題</span>
-          <button class="pager-btn primary" id="nextQBtn">下一題 →</button>
-        </div>
-      </section>
-
-      <!-- VIEW 2: 16 ORIGINAL PPT EXAMPLES -->
-      <section class="view-panel" id="view-ppt">
-        <div class="panel-intro">
-          <h2>Week 7–14 原裝 PPT 例題總清單（防 Prof 原題照抄！）</h2>
-          <p>撳每一張卡嘅藍色答案框可以<strong>遮住／顯示答案</strong>做抽背測試。</p>
-        </div>
-
-        <div class="toolbar">
-          <div class="filter-group" id="pptFilters">
-            <button class="pill active" data-ppt-filter="all">全部 (16)</button>
-            <button class="pill" data-ppt-filter="top6">★ Top 6 必背</button>
-            <button class="pill" data-ppt-filter="W7">W7</button>
-            <button class="pill" data-ppt-filter="W8">W8</button>
-            <button class="pill" data-ppt-filter="W9">W9</button>
-            <button class="pill" data-ppt-filter="W10">W10</button>
-            <button class="pill" data-ppt-filter="W11">W11</button>
-            <button class="pill" data-ppt-filter="W13">W13</button>
-          </div>
-          <div class="action-group">
-            <button class="control-btn" id="togglePptMaskBtn">🙈 全部遮住答案（抽背）</button>
-          </div>
-        </div>
-
-        <div id="pptGrid" class="ppt-grid"></div>
-      </section>
-
-      <!-- VIEW 3: INTERACTIVE CALCULATORS -->
-      <section class="view-panel" id="view-lab">
-        <div class="panel-intro">
-          <h2>改數自測計算器</h2>
-          <p>萬一 Prof 聽日改咗數字，用下面 4 個小工具即刻驗算自己手算啱唔啱。</p>
-        </div>
-
-        <div class="lab-grid">
-          <div class="lab-card">
-            <div class="lab-card-head">
-              <h3>1. 3×3 空間去噪濾波器手算驗證</h3>
-              <div class="preset-row">
-                <button class="mini-btn" data-matrix="b10">B-10 題目</button>
-                <button class="mini-btn" data-matrix="ppt">PPT 幾何均值 (8.77)</button>
-                <button class="mini-btn" data-matrix="pepper">Pepper 中心=0</button>
-              </div>
-            </div>
-            <div class="matrix-input-grid" id="matrixInputs"></div>
-            <div class="lab-results" id="matrixResults"></div>
-          </div>
-
-          <div class="lab-card">
-            <div class="lab-card-head">
-              <h3>2. 2D FFT vs 直接捲積乘法量</h3>
-              <div class="preset-row">
-                <button class="mini-btn" data-fft="512,32">PPT 原題 (512 / 32)</button>
-                <button class="mini-btn" data-fft="256,16">改數 (256 / 16)</button>
-              </div>
-            </div>
-            <div class="form-row">
-              <label>影像邊長 N (2嘅次方)
-                <input type="number" id="fftN" value="512" min="8" step="8" />
-              </label>
-              <label>濾波器邊長 K
-                <input type="number" id="fftK" value="32" min="3" step="1" />
-              </label>
-            </div>
-            <div class="lab-results" id="fftResults"></div>
-          </div>
-
-          <div class="lab-card">
-            <div class="lab-card-head">
-              <h3>3. RANSAC 試驗次數 S 計算</h3>
-              <div class="preset-row">
-                <button class="mini-btn" data-ransac="0.99,0.3,3">PPT k=3 (168)</button>
-                <button class="mini-btn" data-ransac="0.99,0.3,4">PPT k=4 (566)</button>
-              </div>
-            </div>
-            <div class="form-row three-col">
-              <label>成功率 P
-                <input type="number" id="ransacP" value="0.99" step="0.01" min="0.01" max="0.9999" />
-              </label>
-              <label>內點率 q
-                <input type="number" id="ransacQ" value="0.3" step="0.05" min="0.05" max="0.99" />
-              </label>
-              <label>點對數 k
-                <input type="number" id="ransacK" value="3" step="1" min="1" max="10" />
-              </label>
-            </div>
-            <div class="lab-results" id="ransacResults"></div>
-          </div>
-
-          <div class="lab-card">
-            <div class="lab-card-head">
-              <h3>4. CNN 卷積層參數量計算</h3>
-              <div class="preset-row">
-                <button class="mini-btn" data-cnn="3,3,3,96">PPT 原題 (27 / 2592)</button>
-                <button class="mini-btn" data-cnn="64,3,3,128">改數 (64ch → 128)</button>
-              </div>
-            </div>
-            <div class="form-row four-col">
-              <label>C_in
-                <input type="number" id="cnnCin" value="3" min="1" />
-              </label>
-              <label>K_h
-                <input type="number" id="cnnKh" value="3" min="1" />
-              </label>
-              <label>K_w
-                <input type="number" id="cnnKw" value="3" min="1" />
-              </label>
-              <label>Filters
-                <input type="number" id="cnnF" value="96" min="1" />
-              </label>
-            </div>
-            <div class="lab-results" id="cnnResults"></div>
-          </div>
-        </div>
-      </section>
-    </main>
+    <!-- Main Single-Column Reading Container -->
+    <main id="mainStage"></main>
   </div>
 
-  <!-- Image Lightbox Modal -->
+  <!-- Image Zoom Lightbox -->
   <div class="lightbox" id="lightbox" aria-hidden="true">
-    <button class="lightbox-close" id="lightboxClose" aria-label="關閉放大圖">✕</button>
-    <img id="lightboxImg" src="" alt="放大檢視" />
+    <button class="lightbox-close" id="lightboxClose" aria-label="關閉">✕</button>
+    <img id="lightboxImg" src="" alt="" />
     <p id="lightboxCaption"></p>
   </div>
 
