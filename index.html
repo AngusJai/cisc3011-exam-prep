@@ -5,12 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CISC3011 Digital Image Processing — Final Exam 溫習手冊</title>
 
-  <!-- Fonts: Inter + Noto Sans TC + JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
 
-  <!-- KaTeX for crisp textbook math rendering -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -31,10 +29,9 @@
       <div class="sidebar-brand">
         <div class="course-code">UM · 2026-1 · CISC3011</div>
         <h1>Digital Image Processing</h1>
-        <p class="brand-sub">Final Exam 考前衝刺溫習網 (Weeks 7–14)</p>
+        <p class="brand-sub">Final Exam 考前衝刺溫習網</p>
       </div>
 
-      <!-- Progress Summary -->
       <div class="progress-panel">
         <div class="progress-row">
           <span>Part B 大題進度</span>
@@ -52,7 +49,6 @@
         </div>
       </div>
 
-      <!-- Primary Mode Navigation -->
       <nav class="mode-nav" aria-label="主要模式">
         <button class="mode-btn active" data-view="partb">
           <span class="mode-icon">📝</span>
@@ -68,9 +64,8 @@
         </button>
       </nav>
 
-      <!-- Quick Jump List for B-1 .. B-10 -->
       <div class="sidebar-section" id="questionNavSection">
-        <div class="sidebar-section-title">快速跳題 (B-1 ~ B-10)</div>
+        <div class="sidebar-section-title">選擇題目 (B-1 ~ B-10)</div>
         <ul class="q-nav-list" id="questionNavList"></ul>
       </div>
 
@@ -83,16 +78,16 @@
 
     <!-- Main Workspace -->
     <main class="main-content">
-      <!-- Top Exam Logistics & Zero-Point Trap Banner (Always accessible / collapsible) -->
+      <!-- Compact Zero-Point Trap Banner (collapsed by default so questions are immediate) -->
       <section class="logistics-banner" id="logisticsBanner">
         <div class="logistics-header">
-          <div>
-            <span class="badge-danger">考前必睇 · 零分雷區</span>
-            <h2>考試規則與搶分策略</h2>
+          <div class="logistics-summary">
+            <span class="badge-danger">零分雷區</span>
+            <span class="logistics-inline-text">① 卷面 Pledge 必簽　② 草稿紙必交　③ 唔確定寫 Assumption + 先寫公式</span>
           </div>
-          <button class="subtle-btn" id="toggleLogisticsBtn">收起規則</button>
+          <button class="subtle-btn" id="toggleLogisticsBtn">展開規則</button>
         </div>
-        <div class="logistics-body" id="logisticsBody">
+        <div class="logistics-body collapsed" id="logisticsBody">
           <div class="logistics-grid">
             <div class="logistics-box trap-box">
               <h3>必避零分陷阱（切記！）</h3>
@@ -113,30 +108,37 @@
 
       <!-- VIEW 1: PART B 10 QUESTIONS -->
       <section class="view-panel active" id="view-partb">
+        <!-- Control Bar -->
         <div class="toolbar">
-          <div class="filter-group" id="partBFilters">
-            <button class="pill active" data-filter="all">全部 10 題</button>
-            <button class="pill" data-filter="priority">★ 必考精選</button>
-            <button class="pill" data-filter="unmastered">未溫熟</button>
+          <div class="filter-group">
+            <button class="pill active" id="modeFocusBtn">逐題專注模式</button>
+            <button class="pill" id="modeListBtn">全部清單模式</button>
           </div>
           <div class="action-group">
-            <button class="control-btn" id="toggleQuizModeBtn" title="隱藏所有答案，用來自己默寫測試">
-              🙈 自測模式：遮住全部答案
-            </button>
-            <button class="control-btn" id="toggleZhBtn" title="切換顯示或隱藏中文題意">
-              中/英對照：開
-            </button>
+            <button class="control-btn" id="toggleQuizModeBtn">🙈 遮住全部答案</button>
+            <button class="control-btn" id="toggleZhBtn">中英對照：開</button>
           </div>
         </div>
 
+        <!-- Horizontal Question Stepper (Focus mode) -->
+        <div class="q-stepper" id="questionStepper"></div>
+
+        <!-- Question Cards Container -->
         <div id="questionsContainer" class="questions-stack"></div>
+
+        <!-- Bottom Prev/Next Pager (Focus mode) -->
+        <div class="pager-bar" id="pagerBar">
+          <button class="pager-btn" id="prevQBtn">← 上一題</button>
+          <span class="pager-status" id="pagerStatus">第 1 / 10 題</span>
+          <button class="pager-btn primary" id="nextQBtn">下一題 →</button>
+        </div>
       </section>
 
       <!-- VIEW 2: 16 ORIGINAL PPT EXAMPLES -->
       <section class="view-panel" id="view-ppt">
         <div class="panel-intro">
           <h2>Week 7–14 原裝 PPT 例題總清單（防 Prof 原題照抄！）</h2>
-          <p>Prof 喺 Midterm 試過一粒數唔改照搬 Week 4 同 Week 6 PPT 例題。撳每一張卡可以<strong>遮住／顯示答案</strong>做抽背測試。</p>
+          <p>撳每一張卡嘅藍色答案框可以<strong>遮住／顯示答案</strong>做抽背測試。</p>
         </div>
 
         <div class="toolbar">
@@ -158,15 +160,14 @@
         <div id="pptGrid" class="ppt-grid"></div>
       </section>
 
-      <!-- VIEW 3: INTERACTIVE CALCULATORS FOR NUMBER-CHANGE PRACTICE -->
+      <!-- VIEW 3: INTERACTIVE CALCULATORS -->
       <section class="view-panel" id="view-lab">
         <div class="panel-intro">
           <h2>改數自測計算器</h2>
-          <p>萬一 Prof 聽日改咗數字，你可以用下面 4 個小工具即刻驗算自己手算啱唔啱。</p>
+          <p>萬一 Prof 聽日改咗數字，用下面 4 個小工具即刻驗算自己手算啱唔啱。</p>
         </div>
 
         <div class="lab-grid">
-          <!-- Tool 1: 3x3 Spatial Filter -->
           <div class="lab-card">
             <div class="lab-card-head">
               <h3>1. 3×3 空間去噪濾波器手算驗證</h3>
@@ -180,7 +181,6 @@
             <div class="lab-results" id="matrixResults"></div>
           </div>
 
-          <!-- Tool 2: 2D FFT vs Direct Convolution -->
           <div class="lab-card">
             <div class="lab-card-head">
               <h3>2. 2D FFT vs 直接捲積乘法量</h3>
@@ -200,7 +200,6 @@
             <div class="lab-results" id="fftResults"></div>
           </div>
 
-          <!-- Tool 3: RANSAC Trials -->
           <div class="lab-card">
             <div class="lab-card-head">
               <h3>3. RANSAC 試驗次數 S 計算</h3>
@@ -223,7 +222,6 @@
             <div class="lab-results" id="ransacResults"></div>
           </div>
 
-          <!-- Tool 4: CNN Parameters -->
           <div class="lab-card">
             <div class="lab-card-head">
               <h3>4. CNN 卷積層參數量計算</h3>

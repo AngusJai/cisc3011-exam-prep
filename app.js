@@ -1,16 +1,25 @@
-// CISC3011 Digital Image Processing — Interactive Study App
+// CISC3011 Digital Image Processing — Focused Card-Based Study App
 
 (function () {
-  const STORAGE_KEY = "cisc3011_exam_prep_v1";
+  const STORAGE_KEY = "cisc3011_exam_prep_v2";
   const data = window.STUDY_DATA;
 
   const state = loadState();
   let currentView = "partb";
-  let partBFilter = "all";
+  let displayMode = "focus"; // "focus" (one question at a time) | "list" (all 10)
+  let currentQIndex = 0;
   let pptFilter = "all";
-  let quizMode = false; // true = hide all solutions by default
+  let quizMode = false;
   let pptMaskAll = false;
   let showZh = true;
+
+  function allSubqKeys() {
+    const keys = [];
+    data.questions.forEach((q) => {
+      q.parts.forEach((p) => keys.push(`${q.id}-${p.label}`));
+    });
+    return keys;
+  }
 
   function loadState() {
     try {
@@ -18,14 +27,14 @@
       return {
         masteredQ: new Set(saved.masteredQ || []),
         masteredPpt: new Set(saved.masteredPpt || []),
-        openSolutions: new Set(saved.openSolutions || data.questions.map((q) => q.id)),
+        openSubSolutions: new Set(saved.openSubSolutions || allSubqKeys()),
         revealedPpt: new Set(saved.revealedPpt || data.pptExamples.map((p) => p.id))
       };
     } catch {
       return {
         masteredQ: new Set(),
         masteredPpt: new Set(),
-        openSolutions: new Set(data.questions.map((q) => q.id)),
+        openSubSolutions: new Set(allSubqKeys()),
         revealedPpt: new Set(data.pptExamples.map((p) => p.id))
       };
     }
@@ -37,7 +46,7 @@
       JSON.stringify({
         masteredQ: [...state.masteredQ],
         masteredPpt: [...state.masteredPpt],
-        openSolutions: [...state.openSolutions],
+        openSubSolutions: [...state.openSubSolutions],
         revealedPpt: [...state.revealedPpt]
       })
     );
@@ -55,7 +64,7 @@
     }
   }
 
-  // --- SVG Figures for Figure 2 (Masks) and Figure 3 (2D DFT Spectra) ---
+  // --- SVG Figures ---
   function buildMasksFigureHTML() {
     return `
       <div class="svg-figure-grid">
@@ -195,18 +204,11 @@
       .map((t) => `<li>${t}</li>`)
       .join("");
     document.getElementById("strategyStrip").innerHTML = data.logistics.strategies
-      .map(
-        (s) => `
-        <div class="strategy-item">
-          <strong>${s.title}</strong>
-          <span>${s.detail}</span>
-        </div>
-      `
-      )
+      .map((s) => `<div class="strategy-item"><strong>${s.title}</strong><span>${s.detail}</span></div>`)
       .join("");
   }
 
-  // --- Update Progress Bars & Sidebar Nav ---
+  // --- Progress & Sidebar Nav ---
   function updateProgressUI() {
     const qDone = state.masteredQ.size;
     const qTotal = data.questions.length;
@@ -221,11 +223,12 @@
 
     const navList = document.getElementById("questionNavList");
     navList.innerHTML = data.questions
-      .map((q) => {
+      .map((q, idx) => {
         const done = state.masteredQ.has(q.id);
+        const active = displayMode === "focus" && idx === currentQIndex;
         return `
-          <li class="q-nav-item ${done ? "done" : ""}">
-            <a href="#${q.id}" data-jump="${q.id}">
+          <li class="q-nav-item ${done ? "done" : ""} ${active ? "active" : ""}">
+            <a href="#${q.id}" data-idx="${idx}">
               <span class="q-nav-dot">${done ? "✓" : ""}</span>
               <span class="q-nav-id">${q.id}</span>
               <span class="q-nav-label">${q.titleZh.split("：")[0]}</span>
@@ -235,49 +238,164 @@
       })
       .join("");
 
-    navList.querySelectorAll("a[data-jump]").forEach((a) => {
+    navList.querySelectorAll("a[data-idx]").forEach((a) => {
       a.addEventListener("click", (e) => {
         e.preventDefault();
-        const id = a.dataset.jump;
+        const idx = parseInt(a.dataset.idx, 10);
         switchView("partb");
-        if (partBFilter !== "all") {
-          partBFilter = "all";
-          syncFilterPills();
-          renderQuestions();
-        }
+        currentQIndex = idx;
         closeMobileSidebar();
-        setTimeout(() => {
-          const target = document.getElementById(id);
+        if (displayMode === "focus") {
+          renderQuestions();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else {
+          const target = document.getElementById(data.questions[idx].id);
           if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-        }, 40);
+        }
       });
     });
-  }
 
-  // --- Render Part B Questions ---
-  function renderQuestions() {
-    const container = document.getElementById("questionsContainer");
-    const filtered = data.questions.filter((q) => {
-      if (partBFilter === "priority") return q.priority === "critical" || q.priority === "high";
-      if (partBFilter === "unmastered") return !state.masteredQ.has(q.id);
-      return true;
+    // Horizontal Stepper
+    const stepper = document.getElementById("questionStepper");
+    stepper.classList.toggle("hidden", displayMode !== "focus");
+    stepper.innerHTML = data.questions
+      .map((q, idx) => {
+        const done = state.masteredQ.has(q.id);
+        const active = idx === currentQIndex;
+        return `
+          <button class="step-pill ${active ? "active" : ""} ${done ? "done" : ""}" data-step-idx="${idx}">
+            ${done ? "✓ " : ""}${q.id}
+          </button>
+        `;
+      })
+      .join("");
+
+    stepper.querySelectorAll("[data-step-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentQIndex = parseInt(btn.dataset.stepIdx, 10);
+        renderQuestions();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
     });
 
-    if (filtered.length === 0) {
-      container.innerHTML = `
-        <div class="q-card" style="padding: 36px; text-align: center; color: var(--ink-secondary);">
-          🎉 呢個分類嘅題目全部溫熟晒！可以切換去「全部 10 題」或者「原裝 PPT 例題」抽背。
+    // Bottom Pager
+    const pager = document.getElementById("pagerBar");
+    pager.classList.toggle("hidden", displayMode !== "focus");
+    document.getElementById("pagerStatus").textContent = `第 ${currentQIndex + 1} / ${qTotal} 題（${data.questions[currentQIndex].id}）`;
+    document.getElementById("prevQBtn").disabled = currentQIndex === 0;
+    document.getElementById("nextQBtn").disabled = currentQIndex === qTotal - 1;
+  }
+
+  // --- Structured Solution Renderer ---
+  function renderSolutionBody(sol) {
+    if (!sol) return "";
+
+    if (sol.type === "match-table") {
+      const topFormula = sol.formulaTop ? `<div class="step-formula" style="margin-bottom:12px;">${sol.formulaTop}</div>` : "";
+      const extra = sol.extraNote ? `<div class="extra-note">${sol.extraNote}</div>` : "";
+      return `
+        ${topFormula}
+        <div class="table-wrap">
+          <table class="match-table">
+            <thead>
+              <tr>${sol.headers.map((h) => `<th>${h}</th>`).join("")}</tr>
+            </thead>
+            <tbody>
+              ${sol.rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}
+            </tbody>
+          </table>
         </div>
+        ${extra}
       `;
-      return;
     }
 
-    container.innerHTML = filtered
+    if (sol.type === "huffman") {
+      const tableHtml = `
+        <div class="table-wrap" style="margin-bottom:14px;">
+          <table class="data-table">
+            <thead>
+              <tr>${sol.table.headers.map((h) => `<th>${h}</th>`).join("")}</tr>
+            </thead>
+            <tbody>
+              ${sol.table.rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+      return tableHtml + renderStepCards(sol.items);
+    }
+
+    return renderStepCards(sol.items || []);
+  }
+
+  function renderStepCards(items) {
+    return `
+      <div class="steps-list">
+        ${items
+          .map(
+            (st) => `
+          <div class="step-card">
+            <span class="step-badge">${st.badge}</span>
+            ${st.en ? `<div class="step-en">${st.en}</div>` : ""}
+            ${st.formula ? `<div class="step-formula">${st.formula}</div>` : ""}
+            ${st.zh ? `<div class="step-zh zh-only">💡 ${st.zh}</div>` : ""}
+          </div>
+        `
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  // --- Render Questions ---
+  function renderQuestions() {
+    updateProgressUI();
+    const container = document.getElementById("questionsContainer");
+    const list = displayMode === "focus" ? [data.questions[currentQIndex]] : data.questions;
+
+    container.innerHTML = list
       .map((q) => {
         const isMastered = state.masteredQ.has(q.id);
-        const isOpen = state.openSolutions.has(q.id);
+
         const partsHtml = q.parts
           .map((p) => {
+            const subKey = `${q.id}-${p.label}`;
+            const isOpen = state.openSubSolutions.has(subKey);
+
+            const optionsHtml = p.options
+              ? `
+                <div class="options-grid">
+                  ${p.options
+                    .map(
+                      (o) => `
+                    <div class="option-chip">
+                      <span class="option-key">${o.key}</span>
+                      <span><strong>${o.en}</strong><span class="option-zh zh-only">${o.zh}</span></span>
+                    </div>
+                  `
+                    )
+                    .join("")}
+                </div>
+              `
+              : "";
+
+            const subItemsHtml = p.subItems
+              ? `
+                <div class="subitems-list">
+                  ${p.subItems
+                    .map(
+                      (si) => `
+                    <div class="subitem-box">
+                      <div class="subitem-en"><span class="subitem-key">${si.key}</span>${si.en}</div>
+                      <div class="subitem-zh zh-only">${si.zh}</div>
+                    </div>
+                  `
+                    )
+                    .join("")}
+                </div>
+              `
+              : "";
+
             let figHtml = "";
             if (p.figure) {
               if (p.figure.type === "image") {
@@ -303,43 +421,37 @@
                 `;
               }
             }
+
             return `
-              <div class="q-part">
-                <div class="q-part-en"><span class="q-part-label">${p.label}</span>${p.en}</div>
-                <div class="q-part-zh">${p.zh}</div>
-                ${figHtml}
+              <div class="subq-card">
+                <div class="subq-header">
+                  <span class="subq-badge">小題 ${p.label}</span>
+                  <button class="subq-sol-btn" data-subsol="${subKey}">
+                    ${isOpen ? `▾ 收起 ${p.label} 答案` : `▸ 顯示 ${p.label} 答案解析`}
+                  </button>
+                </div>
+                <div class="subq-body">
+                  <div class="bilingual-prompt">
+                    <div class="lang-row">
+                      <span class="lang-tag en">EN</span>
+                      <div class="lang-text-en">${p.en}</div>
+                    </div>
+                    <div class="lang-row zh-only">
+                      <span class="lang-tag zh">中</span>
+                      <div class="lang-text-zh">${p.zh}</div>
+                    </div>
+                  </div>
+                  ${optionsHtml}
+                  ${subItemsHtml}
+                  ${figHtml}
+                </div>
+                <div class="subq-solution ${isOpen ? "" : "hidden"}" id="sol-${subKey}">
+                  <div class="sol-label-bar">✓ 考場滿分步驟解析 (${p.label})</div>
+                  ${renderSolutionBody(p.solution)}
+                </div>
               </div>
             `;
           })
-          .join("");
-
-        let tableHtml = "";
-        if (q.huffmanTable) {
-          tableHtml = `
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>${q.huffmanTable.headers.map((h) => `<th>${h}</th>`).join("")}</tr>
-                </thead>
-                <tbody>
-                  ${q.huffmanTable.rows
-                    .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
-                    .join("")}
-                </tbody>
-              </table>
-            </div>
-          `;
-        }
-
-        const solHtml = q.solution
-          .map(
-            (s) => `
-            <div class="sol-block">
-              <h4>${s.heading}</h4>
-              <ul>${s.bullets.map((b) => `<li>${b}</li>`).join("")}</ul>
-            </div>
-          `
-          )
           .join("");
 
         return `
@@ -351,7 +463,7 @@
                   <span class="q-week-badge">${q.week}</span>
                   <span class="q-tag-badge ${q.priority === "critical" ? "critical" : ""}">${q.tag}</span>
                 </div>
-                <h3 class="q-title-en">${q.titleEn}</h3>
+                <h2 class="q-title-en">${q.titleEn}</h2>
                 <p class="q-title-zh">${q.titleZh}</p>
               </div>
               <button class="master-btn ${isMastered ? "done" : ""}" data-master="${q.id}">
@@ -360,17 +472,8 @@
             </div>
             <div class="q-card-body">
               ${partsHtml}
-              <div class="solution-section">
-                <button class="solution-toggle" data-toggle-sol="${q.id}">
-                  ${isOpen ? "▾ 收起考場手寫步驟" : "▸ 顯示考場手寫滿分步驟"}
-                </button>
-                <div class="solution-content ${isOpen ? "" : "hidden"}" id="sol-${q.id}">
-                  ${tableHtml}
-                  ${solHtml}
-                  <div class="tip-callout">
-                    <strong>💡 中文避伏貼士：</strong>${q.cantoneseTip}
-                  </div>
-                </div>
+              <div class="tip-callout zh-only">
+                <strong>💡 考場避伏貼士：</strong>${q.cantoneseTip}
               </div>
             </div>
           </article>
@@ -378,30 +481,30 @@
       })
       .join("");
 
-    // Attach listeners
+    // Bind events
     container.querySelectorAll("[data-master]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.dataset.master;
         if (state.masteredQ.has(id)) state.masteredQ.delete(id);
         else state.masteredQ.add(id);
         saveState();
-        updateProgressUI();
         renderQuestions();
       });
     });
 
-    container.querySelectorAll("[data-toggle-sol]").forEach((btn) => {
+    container.querySelectorAll("[data-subsol]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const id = btn.dataset.toggleSol;
-        const box = document.getElementById(`sol-${id}`);
-        if (state.openSolutions.has(id)) {
-          state.openSolutions.delete(id);
+        const key = btn.dataset.subsol;
+        const box = document.getElementById(`sol-${key}`);
+        const label = key.split("-").pop();
+        if (state.openSubSolutions.has(key)) {
+          state.openSubSolutions.delete(key);
           box.classList.add("hidden");
-          btn.textContent = "▸ 顯示考場手寫滿分步驟";
+          btn.textContent = `▸ 顯示 ${label} 答案解析`;
         } else {
-          state.openSolutions.add(id);
+          state.openSubSolutions.add(key);
           box.classList.remove("hidden");
-          btn.textContent = "▾ 收起考場手寫步驟";
+          btn.textContent = `▾ 收起 ${label} 答案`;
         }
         saveState();
       });
@@ -470,9 +573,8 @@
     });
   }
 
-  // --- Interactive Calculators (Lab) ---
+  // --- Interactive Calculators ---
   function initLabCalculators() {
-    // 1. 3x3 Matrix Calculator
     const matrixWrap = document.getElementById("matrixInputs");
     const defaultVals = [4, 10, 20, 8, 255, 12, 6, 14, 16];
     matrixWrap.innerHTML = defaultVals
@@ -488,13 +590,8 @@
       const arith = vals.reduce((a, b) => a + b, 0) / 9;
 
       const hasZero = vals.some((v) => v <= 0);
-      const geo = hasZero
-        ? "0（有 0 像素 → 失效）"
-        : Math.pow(vals.reduce((a, b) => a * b, 1), 1 / 9).toFixed(2);
-      const harm = hasZero
-        ? "除以 0 → 失效"
-        : (9 / vals.reduce((a, b) => a + 1 / b, 0)).toFixed(2);
-
+      const geo = hasZero ? "0（有 0 → 失效）" : Math.pow(vals.reduce((a, b) => a * b, 1), 1 / 9).toFixed(2);
+      const harm = hasZero ? "除以 0 → 失效" : (9 / vals.reduce((a, b) => a + 1 / b, 0)).toFixed(2);
       const contraPos = (() => {
         const num = vals.reduce((a, b) => a + Math.pow(b, 2.5), 0);
         const den = vals.reduce((a, b) => a + Math.pow(b, 1.5), 0);
@@ -509,7 +606,7 @@
         <div class="res-line"><span>Arithmetic Mean (Q=0)</span><strong>${arith.toFixed(2)}</strong></div>
         <div class="res-line"><span>Geometric Mean</span><strong>${geo}</strong></div>
         <div class="res-line"><span>Harmonic Mean (Q=-1)</span><strong>${harm}</strong></div>
-        <div class="res-line"><span>Contraharmonic (Q=+1.5 去黑點)</span><strong>${contraPos}</strong></div>
+        <div class="res-line"><span>Contraharmonic (Q=+1.5)</span><strong>${contraPos}</strong></div>
       `;
     }
 
@@ -528,7 +625,6 @@
     });
     calcMatrix();
 
-    // 2. FFT vs Direct Conv
     const fftN = document.getElementById("fftN");
     const fftK = document.getElementById("fftK");
     function calcFft() {
@@ -536,16 +632,14 @@
       const K = Math.max(1, parseInt(fftK.value, 10) || 32);
       const logN = Math.log2(N);
       const direct = N * N * K * K;
-      const oneRow = N * logN;
-      const one2D = 2 * N * oneRow;
+      const one2D = 2 * N * N * logN;
       const fftTotal = Math.round(3 * one2D + N * N);
-      const speedup = (direct / fftTotal).toFixed(2);
       document.getElementById("fftResults").innerHTML = `
         <div class="res-line"><span>log₂(N)</span><strong>${logN.toFixed(2)}</strong></div>
         <div class="res-line"><span>直接捲積 N²·K²</span><strong>${direct.toLocaleString()}</strong></div>
-        <div class="res-line"><span>單次 2D FFT (2N² log₂N)</span><strong>${Math.round(one2D).toLocaleString()}</strong></div>
+        <div class="res-line"><span>單次 2D FFT</span><strong>${Math.round(one2D).toLocaleString()}</strong></div>
         <div class="res-line"><span>3 次 2D FFT + N² 點乘</span><strong>${fftTotal.toLocaleString()}</strong></div>
-        <div class="res-line"><span>加速倍數</span><strong>~${speedup}×</strong></div>
+        <div class="res-line"><span>加速倍數</span><strong>~${(direct / fftTotal).toFixed(2)}×</strong></div>
       `;
     }
     fftN.addEventListener("input", calcFft);
@@ -560,7 +654,6 @@
     });
     calcFft();
 
-    // 3. RANSAC
     const rP = document.getElementById("ransacP");
     const rQ = document.getElementById("ransacQ");
     const rK = document.getElementById("ransacK");
@@ -573,7 +666,7 @@
       document.getElementById("ransacResults").innerHTML = `
         <div class="res-line"><span>公式代入</span><strong>log(${(1 - P).toFixed(4)}) / log(${(1 - qk).toFixed(4)})</strong></div>
         <div class="res-line"><span>精確值 S</span><strong>${S.toFixed(2)}</strong></div>
-        <div class="res-line"><span>無條件進位試驗次數</span><strong>${Math.ceil(S)} trials</strong></div>
+        <div class="res-line"><span>試驗次數 (ceil)</span><strong>${Math.ceil(S)} trials</strong></div>
       `;
     }
     [rP, rQ, rK].forEach((el) => el.addEventListener("input", calcRansac));
@@ -588,7 +681,6 @@
     });
     calcRansac();
 
-    // 4. CNN Params
     const cCin = document.getElementById("cnnCin");
     const cKh = document.getElementById("cnnKh");
     const cKw = document.getElementById("cnnKw");
@@ -600,11 +692,10 @@
       const f = Math.max(1, parseInt(cF.value, 10) || 96);
       const perFilter = kh * kw * cin;
       const totalNoBias = perFilter * f;
-      const totalWithBias = totalNoBias + f;
       document.getElementById("cnnResults").innerHTML = `
-        <div class="res-line"><span>每個 Filter (K_h × K_w × C_in)</span><strong>${perFilter.toLocaleString()}</strong></div>
-        <div class="res-line"><span>全層參數量（唔計 Bias）</span><strong>${totalNoBias.toLocaleString()}</strong></div>
-        <div class="res-line"><span>全層參數量（計埋 +${f} Bias）</span><strong>${totalWithBias.toLocaleString()}</strong></div>
+        <div class="res-line"><span>每個 Filter</span><strong>${perFilter.toLocaleString()}</strong></div>
+        <div class="res-line"><span>全層（唔計 Bias）</span><strong>${totalNoBias.toLocaleString()}</strong></div>
+        <div class="res-line"><span>全層（計埋 Bias）</span><strong>${(totalNoBias + f).toLocaleString()}</strong></div>
       `;
     }
     [cCin, cKh, cKw, cF].forEach((el) => el.addEventListener("input", calcCnn));
@@ -621,7 +712,7 @@
     calcCnn();
   }
 
-  // --- Navigation & Global Controls ---
+  // --- Navigation & Global Events ---
   function switchView(view) {
     currentView = view;
     document.querySelectorAll(".mode-btn").forEach((b) => {
@@ -631,12 +722,6 @@
       p.classList.toggle("active", p.id === `view-${view}`);
     });
     document.getElementById("questionNavSection").style.display = view === "partb" ? "block" : "none";
-  }
-
-  function syncFilterPills() {
-    document.querySelectorAll("#partBFilters .pill").forEach((p) => {
-      p.classList.toggle("active", p.dataset.filter === partBFilter);
-    });
   }
 
   function openLightbox(src, caption) {
@@ -672,23 +757,45 @@
       e.target.textContent = collapsed ? "展開規則" : "收起規則";
     });
 
-    document.querySelectorAll("#partBFilters .pill").forEach((pill) => {
-      pill.addEventListener("click", () => {
-        partBFilter = pill.dataset.filter;
-        syncFilterPills();
+    document.getElementById("modeFocusBtn").addEventListener("click", () => {
+      displayMode = "focus";
+      document.getElementById("modeFocusBtn").classList.add("active");
+      document.getElementById("modeListBtn").classList.remove("active");
+      renderQuestions();
+    });
+
+    document.getElementById("modeListBtn").addEventListener("click", () => {
+      displayMode = "list";
+      document.getElementById("modeListBtn").classList.add("active");
+      document.getElementById("modeFocusBtn").classList.remove("active");
+      renderQuestions();
+    });
+
+    document.getElementById("prevQBtn").addEventListener("click", () => {
+      if (currentQIndex > 0) {
+        currentQIndex--;
         renderQuestions();
-      });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    document.getElementById("nextQBtn").addEventListener("click", () => {
+      if (currentQIndex < data.questions.length - 1) {
+        currentQIndex++;
+        renderQuestions();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     });
 
     document.getElementById("toggleQuizModeBtn").addEventListener("click", (e) => {
       quizMode = !quizMode;
       if (quizMode) {
-        state.openSolutions.clear();
+        state.openSubSolutions.clear();
         e.target.textContent = "👁 展開全部答案";
         e.target.classList.add("active");
       } else {
-        data.questions.forEach((q) => state.openSolutions.add(q.id));
-        e.target.textContent = "🙈 自測模式：遮住全部答案";
+        allSubqKeys().forEach((k) => state.openSubSolutions.add(k));
+        e.target.textContent = "🙈 遮住全部答案";
         e.target.classList.remove("active");
       }
       saveState();
@@ -698,7 +805,7 @@
     document.getElementById("toggleZhBtn").addEventListener("click", (e) => {
       showZh = !showZh;
       document.body.classList.toggle("hide-zh", !showZh);
-      e.target.textContent = showZh ? "中/英對照：開" : "只睇英文考題";
+      e.target.textContent = showZh ? "中英對照：開" : "只睇英文考題";
     });
 
     document.querySelectorAll("#pptFilters .pill").forEach((pill) => {
@@ -731,7 +838,6 @@
         state.masteredQ.clear();
         state.masteredPpt.clear();
         saveState();
-        updateProgressUI();
         renderQuestions();
         renderPptExamples();
       }
@@ -752,15 +858,12 @@
     document.getElementById("sidebarBackdrop").addEventListener("click", closeMobileSidebar);
   }
 
-  // Boot
   window.addEventListener("DOMContentLoaded", () => {
     renderLogistics();
-    updateProgressUI();
     renderQuestions();
     renderPptExamples();
     initLabCalculators();
     bindGlobalEvents();
-    // Ensure KaTeX renders once deferred scripts finish
     window.addEventListener("load", () => renderMath(document.body));
   });
 })();
