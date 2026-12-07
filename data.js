@@ -837,13 +837,30 @@ window.STUDY_DATA = {
               ]
             },
             {
-              title: "Step 2 · 由右向左回推派 0 同 1（睇清楚每一步點拆開！）",
+              title: "Step 2 · 畫樹狀圖秒出密碼（大放左、細放右，打和原符號放左；左=0、右=1）",
+              tree: `                      [1.00]  ← 由樹頂出發
+                     /      \\
+                   (0)      (1)
+                   /          \\
+               [0.60]        a2 (0.40)   ➔ 1
+              /      \\
+            (0)      (1)
+            /          \\
+        a6 (0.30)     [0.30]             ➔ a6 = 00
+                     /      \\
+                   (0)      (1)
+                   /          \\
+                [0.20]       a1 (0.10)   ➔ a1 = 011
+               /      \\
+             (0)      (1)
+             /          \\
+          a4 (0.10)    [0.10]            ➔ a4 = 0100
+                      /      \\
+                    (0)      (1)
+                    /          \\
+                a3 (0.06)    a5 (0.04)   ➔ a3 = 01010, a5 = 01011`,
               lines: [
-                "<strong>① Red 4</strong>：最頂 0.60* 派 <code>0</code>；最底 0.40（即 a₂）派 <code>1</code> → <strong>a₂ = 1</strong> 完成！",
-                "<strong>② Red 3</strong>：0.60*(<code>0</code>) 係由 0.30 同 0.30* 合出嚟 → 各自加 0/1 得 0.30 = <code>00</code>（即 <strong>a₆ = 00</strong>）、0.30* = <code>01</code>。",
-                "<strong>③ Red 2</strong>：0.30*(<code>01</code>) 係由 0.20* 同 0.10 合出嚟 → 得 0.20* = <code>010</code>、0.10 = <code>011</code>（即 <strong>a₁ = 011</strong>）。",
-                "<strong>④ Red 1</strong>：0.20*(<code>010</code>) 係由 0.10 同 0.10* 合出嚟 → 得 0.10 = <code>0100</code>（即 <strong>a₄ = 0100</strong>）、0.10* = <code>0101</code>。",
-                "<strong>⑤ 初始欄</strong>：0.10*(<code>0101</code>) 係由 0.06 同 0.04 合出嚟 → 得 <strong>a₃ = 01010</strong>、<strong>a₅ = 01011</strong>！"
+                "<strong>放心提示</strong>：左右調轉一樣滿分！只要每次合併最細兩個、貫徹左標 0 右標 1，密碼長度同 L_avg (2.2) 必定完全一樣。"
               ]
             },
             {
@@ -1104,22 +1121,273 @@ window.STUDY_DATA = {
   ],
 
   pptExamples: [
-    { id: "ppt-1", week: "W7", top6: true, title: "Hough Transform 5 點求直線", prompt: "(1,0), (1,1), (2,1), (4,1), (3,2)", answer: "交點 (0,1) 同 (1,-1) 各過 3 條線 ⇒ y = 1 同 y = x − 1" },
-    { id: "ppt-2", week: "W7", top6: false, title: "Harris 玻璃窗建築閾值圖", prompt: "用 R 分辨 Edges / Corners / Flat", answer: "R < −10000 (Edges) ｜ R > 10000 (Corners) ｜ −10000 < R < 10000 (Flat)" },
-    { id: "ppt-3", week: "W8", top6: false, title: "DoG 近似 LoG 最佳 σ 比例", prompt: "Fig. 10.23：兩個高斯核標準差比例", answer: "σ₁ : σ₂ = 1.6 : 1" },
-    { id: "ppt-4", week: "W9", top6: false, title: "8×8 全 1 常數圖 2D DFT", prompt: "f(x, y) = 1 嘅 2D DFT 結果", answer: "F(0, 0) = 64（所有像素總和），其餘全部為 0" },
-    { id: "ppt-5", week: "W9", top6: true, title: "2D DFT 捲積加速乘法量", prompt: "512×512 影像配 32×32 濾波器", answer: "直接：268,435,456 ｜ FFT（每行 4,608，3次 2D FFT+點乘）：14,417,920" },
-    { id: "ppt-6", week: "W9", top6: false, title: "2D DFT 頻譜／濾波規律", prompt: "邊緣、正方形、圓形；Ideal / Notch", answer: "邊緣同頻譜垂直；圓形/Ideal LPF 有 Ringing；Notch 去週期條紋" },
-    { id: "ppt-7", week: "W10", top6: false, title: "HOG 與 SIFT 特徵維度", prompt: "HOG（8×8 cell, 9 bins）與 SIFT", answer: "HOG: [H/8 × W/8 × 9] ｜ SIFT: 4×4×8 = 128-D" },
-    { id: "ppt-8", week: "W10", top6: true, title: "RANSAC 黑板原例試驗次數", prompt: "P = 0.99, q = 0.3，求 k = 3 & k = 4", answer: "k = 3 ⇒ S = 168 ｜ k = 4 ⇒ S = 566" },
-    { id: "ppt-9", week: "W11", top6: false, title: "SD 電影未壓縮容量", prompt: "30fps × 720×480 × 3B，片長 2 小時", answer: "31,104,000 B/s ⇒ 約 224 GB（HD > 1 TB）" },
-    { id: "ppt-10", week: "W11", top6: false, title: "Table 8.1 變長編碼計算", prompt: "r87(0.25,2b), r128(0.47,1b), r186(0.25,3b), r255(0.03,3b)", answer: "L_avg = 1.81 ｜ C = 8/1.81 = 4.42 ｜ R = 1 − 1/C = 0.77" },
-    { id: "ppt-11", week: "W11", top6: false, title: "Chroma Subsampling 4×4", prompt: "U、V 水平垂直各降採樣 4 倍", answer: "(16×8 + 2×8) / (16×8×3) = 144/384 ⇒ 減少 62.5%" },
-    { id: "ppt-12", week: "W11", top6: false, title: "Huffman 4 符號二元樹", prompt: "A(0.75), B(0.125), C(0.0625), D(0.0625)", answer: "A = 1, B = 01, C = 001, D = 000" },
-    { id: "ppt-13", week: "W11", top6: true, title: "Huffman 6 符號歸約表", prompt: "a2(0.4), a6(0.3), a1(0.1), a4(0.1), a3(0.06), a5(0.04)", answer: "a2=1, a6=00, a1=011, a4=0100, a3=01010, a5=01011 ｜ L_avg = 2.2, H = 2.14" },
-    { id: "ppt-14", week: "W11", top6: false, title: "RLE 編碼例子與壓縮比", prompt: "17 23 54(×7) 22 11；Lena vs 條紋", answer: "17 23 (54,7) 22 11 ｜ Lena C = 0.98 ｜ 條紋圖 C = 128" },
-    { id: "ppt-15", week: "W13", top6: true, title: "3×3 Geometric Mean 手算", prompt: "[5, 16, 22; 6, 3, 18; 12, 3, 15]", answer: "(5×16×22×6×3×18×12×3×15)^(1/9) = 8.77" },
-    { id: "ppt-16", week: "W13", top6: true, title: "CNN Filter 參數量課堂原題", prompt: "128×128×3 輸入，96 個 3×3 Filter", answer: "每個 Filter = 27 ｜ 全層 = 2,592（計 Bias +96 = 2,688）" }
+    {
+      id: "ppt-1",
+      week: "W7",
+      top6: true,
+      relatedB: "B-3",
+      title: "Hough Transform 5 點求直線",
+      enPrompt: "Find lines passing through edge points (1,0), (1,1), (2,1), (4,1), (3,2) using y = kx + d.",
+      prompt: "PPT 原裝 5 點座標：(1,0), (1,1), (2,1), (4,1), (3,2)",
+      answer: "交點 (k, d) = (0, 1) 同 (1, −1) 各過 3 條線 ⇒ y = 1 同 y = x − 1",
+      steps: [
+        "將每點代入 <code>d = −x·k + y</code>：<code>(1,0)→d=−k</code>；<code>(1,1)→d=−k+1</code>；<code>(2,1)→d=−2k+1</code>；<code>(4,1)→d=−4k+1</code>；<code>(3,2)→d=−3k+2</code>。",
+        "試代 <strong>k = 0</strong>：三條式同時出 d = 1 → 交點 <strong>(0, 1)</strong> ⇒ <strong>y = 1</strong>。",
+        "試代 <strong>k = 1</strong>：三條式同時出 d = −1 → 交點 <strong>(1, −1)</strong> ⇒ <strong>y = x − 1</strong>。"
+      ]
+    },
+    {
+      id: "ppt-2",
+      week: "W7",
+      top6: false,
+      relatedB: "B-4",
+      title: "Harris 玻璃窗建築閾值圖分類",
+      enPrompt: "Classify Edges, Corners, and Flat regions of the glass-window building using Harris response R.",
+      prompt: "根據 Harris 響應值 R 分辨建築物原圖嘅 Edges / Corners / Flat",
+      answer: "R < −10000 (Edges) ｜ R > 10000 (Corners) ｜ −10000 < R < 10000 (Flat)",
+      steps: [
+        "記口訣：<strong>大正數 = Corner</strong>（λ₁, λ₂ 都大）；<strong>大負數 = Edge</strong>（一大一細）；<strong>接近 0 = Flat</strong>（兩個都細）。",
+        "PPT 玻璃窗建築實例用 ±10000 做門檻。"
+      ]
+    },
+    {
+      id: "ppt-3",
+      week: "W8",
+      top6: false,
+      relatedB: "B-5",
+      title: "DoG 近似 LoG 最佳標準差比例",
+      enPrompt: "What is the best standard deviation ratio (σ₁ : σ₂) for DoG to approximate LoG (Fig. 10.23)?",
+      prompt: "Fig. 10.23：兩個高斯核標準差 σ₁ 與 σ₂ 嘅最佳比例",
+      answer: "σ₁ : σ₂ = 1.6 : 1",
+      steps: [
+        "因 ∂²g/∂x² = (1/σ)·(∂g/∂σ)，兩個唔同 σ 嘅高斯相減（DoG）可近似拉普拉斯高斯（LoG）。",
+        "教科書 Fig. 10.23 指出最佳比例為 <strong>1.6 : 1</strong>。"
+      ]
+    },
+    {
+      id: "ppt-4",
+      week: "W9",
+      top6: false,
+      relatedB: "B-2",
+      title: "8×8 全 1 常數圖嘅 2D DFT",
+      enPrompt: "Compute the 2D DFT of an 8×8 constant image where f(x, y) = 1 everywhere.",
+      prompt: "8×8 全 1 常數圖 f(x, y) = 1，求佢嘅 2D DFT 結果 F(u, v)",
+      answer: "F(0, 0) = 64（所有像素總和），其餘全部為 0",
+      steps: [
+        "直流分量 DC component：<code>F(0, 0) = ΣΣ f(x, y) = 8 × 8 × 1 = 64</code>。",
+        "因為整張圖冇任何明暗變化（冇交流高頻成分），所以其餘所有 <code>(u, v) ≠ (0, 0)</code> 嘅頻率分量全部為 <strong>0</strong>。"
+      ]
+    },
+    {
+      id: "ppt-5",
+      week: "W9",
+      top6: true,
+      relatedB: "B-2",
+      title: "2D DFT 捲積加速乘法量比較",
+      enPrompt: "Compare multiplications for convolving a 512×512 image with a 32×32 filter: Direct vs 2D FFT.",
+      prompt: "影像 512×512 配濾波器 32×32：直接空間捲積 vs 2D FFT 乘法總數",
+      answer: "直接：268,435,456 次 ｜ 2D FFT（每行 4,608，做 3 次 2D FFT + 點乘）：14,417,920 次",
+      steps: [
+        "<strong>直接空間捲積</strong>：<code>512 × 512 × 32² = 262,144 × 1,024 = 268,435,456</code>。",
+        "<strong>2D FFT</strong>：log₂(512) = 9 → 每行 <code>512×9 = 4,608</code> → 512 行 = <code>2,359,296</code> → 1 次 2D FFT（橫＋直 ×2）= <code>4,718,592</code>。",
+        "<strong>點解 ×3（即公式 6N²log₂N + N²）</strong>：原圖 2D FFT (1) ＋ 濾波器 2D FFT (2) ＋ 逆 2D FFT (3) ＋ 頻域點乘 <code>512²</code> = <code>3×4,718,592 + 262,144 = 14,417,920</code>（快 ~18.6×）。"
+      ]
+    },
+    {
+      id: "ppt-6",
+      week: "W9",
+      top6: false,
+      relatedB: "B-1",
+      title: "2D DFT 頻譜／濾波視覺圖規律",
+      enPrompt: "Match spectra (vertical edge, square, rotated square, circle) and filters (Ideal LPF/HPF, Butterworth, Notch).",
+      prompt: "垂直邊緣、正方形、旋轉正方形、圓形；Ideal / Butterworth / Notch 視覺特徵",
+      answer: "邊緣與頻譜亮線垂直；圓形/Ideal LPF 有 Ringing；Notch/Band Reject 去週期條紋",
+      steps: [
+        "垂直邊緣 → 水平亮線；正正方形 → 正十字 (+)；旋轉 45° 正方形 → 斜交叉 (×)；實心圓 → 同心圓環。",
+        "原圖放大 → 頻譜收縮；原圖旋轉 → 頻譜轉相同角度。"
+      ]
+    },
+    {
+      id: "ppt-7",
+      week: "W10",
+      top6: false,
+      relatedB: "B-6",
+      title: "HOG 與 SIFT 特徵維度",
+      enPrompt: "State the descriptor dimensions of HOG (8×8 cells, 9 bins) and SIFT (16×16 window).",
+      prompt: "HOG 輸出維度同 SIFT 128 維描述子來源",
+      answer: "HOG: [H/8 × W/8 × 9] ｜ SIFT: 4 × 4 × 8 = 128-D",
+      steps: [
+        "<strong>HOG</strong>：每 8×8 像素切一格（長闊各 ÷8），每格計 9 個方向直方圖 → <code>[H/8 × W/8 × 9]</code>。",
+        "<strong>SIFT</strong>：16×16 窗口切 4×4 = 16 小格，每格 8 方向 → <code>4 × 4 × 8 = 128</code>。"
+      ]
+    },
+    {
+      id: "ppt-8",
+      week: "W10",
+      top6: true,
+      relatedB: "B-7",
+      title: "RANSAC 黑板原例試驗次數 S",
+      enPrompt: "Compute required RANSAC trials S for P = 0.99, q = 0.3 when k = 3 and k = 4.",
+      prompt: "黑板原題：P = 0.99, q = 0.3，求 k = 3 同 k = 4 嘅試驗次數 S",
+      answer: "k = 3 ⇒ S = 168 ｜ k = 4 ⇒ S = 566",
+      steps: [
+        "套用公式：<code>S = log(1 − P) / log(1 − qᵏ)</code>，此處 <code>1 − P = 0.01</code>。",
+        "<strong>k = 3</strong>：<code>0.3³ = 0.027</code> → <code>log(0.01) / log(0.973) ≈ 168</code>。",
+        "<strong>k = 4</strong>：<code>0.3⁴ = 0.0081</code> → <code>log(0.01) / log(0.9919) ≈ 566</code>。"
+      ]
+    },
+    {
+      id: "ppt-9",
+      week: "W11",
+      top6: false,
+      title: "SD 電影未壓縮容量計算（2 小時）",
+      enPrompt: "Calculate uncompressed storage for a 2-hour SD movie at 30 fps, 720×480 resolution, 3 bytes/pixel.",
+      prompt: "30 fps × 720 × 480 × 3 bytes/pixel，片長 2 小時未壓縮容量",
+      answer: "31,104,000 bytes/sec ⇒ 2 小時約 224 GB（HD 1920×1080 > 1 TB）",
+      steps: [
+        "<strong>每秒數據量</strong>：<code>30 × 720 × 480 × 3 = 31,104,000 bytes/sec</code>（約 31.1 MB/s）。",
+        "<strong>2 小時（7,200 秒）總容量</strong>：<code>31,104,000 × 7,200 = 223,948,800,000 bytes ≈ 224 GB</code>。",
+        "所以影像壓縮（Compression）係必須嘅！"
+      ]
+    },
+    {
+      id: "ppt-10",
+      week: "W11",
+      top6: false,
+      relatedB: "B-8",
+      title: "Table 8.1 變長編碼計算 L_avg, C, R",
+      enPrompt: "Given r87(0.25, 2b), r128(0.47, 1b), r186(0.25, 3b), r255(0.03, 3b), compute L_avg, C (b=8), and R.",
+      prompt: "Table 8.1：r87(0.25, 2bit), r128(0.47, 1bit), r186(0.25, 3bit), r255(0.03, 3bit)",
+      answer: "L_avg = 1.81 ｜ C = 8 / 1.81 = 4.42 ｜ R = 1 − 1/C = 0.77",
+      steps: [
+        "<strong>L_avg</strong> = <code>0.25(2) + 0.47(1) + 0.25(3) + 0.03(3) = 0.50 + 0.47 + 0.75 + 0.09 = 1.81 bits/pixel</code>。",
+        "<strong>壓縮比 C</strong> = <code>8 / 1.81 ≈ 4.42</code>。",
+        "<strong>冗餘度 R</strong> = <code>1 − 1/4.42 ≈ 0.77 (77%)</code>。"
+      ]
+    },
+    {
+      id: "ppt-11",
+      week: "W11",
+      top6: false,
+      relatedB: "B-8",
+      title: "Chroma Subsampling 4×4 Block 壓縮率",
+      enPrompt: "In a 4×4 block, U and V are subsampled by a factor of 4 horizontally and vertically. Compute storage reduction.",
+      prompt: "4×4 區塊，U、V 水平垂直各降採樣 4 倍，原 16×8×3 bits",
+      answer: "壓縮後 8×16 (Y) + 8×2 (1 U, 1 V) = 144 bits ⇒ 總共減少 62.5%",
+      steps: [
+        "<strong>原容量</strong>：16 像素 × 3 通道 × 8 bits = <code>384 bits</code>。",
+        "<strong>降採樣後</strong>：保留 16 個 Y + 只留 1 個 U 同 1 個 V = <code>16×8 + 2×8 = 144 bits</code>。",
+        "<strong>減少比例</strong>：<code>1 − 144/384 = 240/384 = 62.5%</code>。"
+      ]
+    },
+    {
+      id: "ppt-12",
+      week: "W11",
+      top6: false,
+      relatedB: "B-8",
+      title: "Huffman 4 符號二元樹",
+      enPrompt: "Build the Huffman code for 4 symbols: A(0.75), B(0.125), C(0.0625), D(0.0625).",
+      prompt: "4 個符號：A(0.75), B(0.125), C(0.0625), D(0.0625)",
+      answer: "A = 1, B = 01, C = 001, D = 000",
+      tree: `            [1.0]
+           /     \\
+         (0)     (1)
+         /         \\
+      [0.25]       A (0.75)  ➔ 1
+      /    \\
+    (0)    (1)
+    /        \\
+ [0.125]     B (0.125)       ➔ 01
+  /    \\
+(0)    (1)
+/        \\
+D(0.0625) C(0.0625)          ➔ D=000, C=001`,
+      steps: [
+        "由最細合併：<code>C(0.0625) + D(0.0625) = 0.125</code> → <code>+ B(0.125) = 0.25</code> → <code>+ A(0.75) = 1.0</code>。",
+        "由樹頂向下行（左=0、右=1），得出 <code>A=1, B=01, C=001, D=000</code>；L_avg = 1.375 bits。"
+      ]
+    },
+    {
+      id: "ppt-13",
+      week: "W11",
+      top6: true,
+      relatedB: "B-8",
+      title: "Huffman 6 符號歸約表（Fig. 8.7 & 8.8）",
+      enPrompt: "Perform Huffman coding for a2(0.4), a6(0.3), a1(0.1), a4(0.1), a3(0.06), a5(0.04) and compute L_avg & H.",
+      prompt: "6 個符號：a2(0.4), a6(0.3), a1(0.1), a4(0.1), a3(0.06), a5(0.04)",
+      answer: "a2=1, a6=00, a1=011, a4=0100, a3=01010, a5=01011 ｜ L_avg = 2.2 bpp, H = 2.14 bpp",
+      tree: `                      [1.00]
+                     /      \\
+                   (0)      (1)
+                   /          \\
+               [0.60]        a2 (0.40)   ➔ 1
+              /      \\
+            (0)      (1)
+            /          \\
+        a6 (0.30)     [0.30]             ➔ a6 = 00
+                     /      \\
+                   (0)      (1)
+                   /          \\
+                [0.20]       a1 (0.10)   ➔ a1 = 011
+               /      \\
+             (0)      (1)
+             /          \\
+          a4 (0.10)    [0.10]            ➔ a4 = 0100
+                      /      \\
+                    (0)      (1)
+                    /          \\
+                a3 (0.06)    a5 (0.04)   ➔ a3 = 01010, a5 = 01011`,
+      steps: [
+        "每次合併最細兩個：<code>0.06+0.04=0.10</code> → <code>0.10+0.10=0.20</code> → <code>0.20+0.10=0.30</code> → <code>0.30+0.30=0.60</code>。",
+        "由樹頂向下讀（左=0、右=1；左右調轉一樣滿分！）。",
+        "<code>L_avg = 0.4(1)+0.3(2)+0.1(3)+0.1(4)+0.06(5)+0.04(5) = 2.2 bpp</code>；Entropy <code>H ≈ 2.14 bpp</code>。"
+      ]
+    },
+    {
+      id: "ppt-14",
+      week: "W11",
+      top6: false,
+      relatedB: "B-8",
+      title: "RLE 編碼例子與效果對比",
+      enPrompt: "Encode 17 23 54 54 54 54 54 54 54 22 11 with RLE, and compare compression ratio on Lena vs horizontal stripes.",
+      prompt: "數列：17 23 54 54 54 54 54 54 54 22 11；對比 Lena 自然圖 vs 條紋圖",
+      answer: "輸出：17 23 (54,7) 22 11 ｜ Lena 自然圖 C = 0.98（變大）｜ 水平條紋圖 C = 128",
+      steps: [
+        "數清楚連續 7 個 54 → 壓成 <code>(54, 7)</code>，其餘唔連續嘅照抄。",
+        "自然照片幾乎冇連續相同像素，計埋次數反而變大（C = 0.98 < 1）；二值條紋圖壓縮率極高（C = 128）。"
+      ]
+    },
+    {
+      id: "ppt-15",
+      week: "W13",
+      top6: true,
+      relatedB: "B-10",
+      title: "3×3 Geometric Mean Filter 手算",
+      enPrompt: "Compute the Geometric Mean Filter output for the 3×3 neighborhood [5, 16, 22; 6, 3, 18; 12, 3, 15].",
+      prompt: "PPT 原裝 3×3 矩陣手算幾何平均濾波器（Geometric Mean）：",
+      matrix: { values: [5, 16, 22, 6, 3, 18, 12, 3, 15], highlightIdx: 4 },
+      answer: "(5 × 16 × 22 × 6 × 3 × 18 × 12 × 3 × 15)^(1/9) = 8.77",
+      steps: [
+        "公式：<code>ĝ = (∏ g(s, t))^(1 / mn)</code>，此處 3×3 即 <code>mn = 9</code>。",
+        "9 個數全乘埋：<code>5 × 16 × 22 × 6 × 3 × 18 × 12 × 3 × 15 = 307,929,600</code>。",
+        "開 9 次方：<code>(307,929,600)^(1/9) ≈ 8.77</code>（考場冇計數機留低 1/9 次方已經滿步驟分，記埋原數 <strong>8.77</strong> 更穩！）。"
+      ]
+    },
+    {
+      id: "ppt-16",
+      week: "W13",
+      top6: true,
+      relatedB: "B-10",
+      title: "CNN Filter 參數量課堂原題",
+      enPrompt: "Input 128×128×3 passes through 96 filters of size 3×3 -> output 128×128×96. Find params per filter and in total.",
+      prompt: "輸入 128×128×3，96 個 3×3 Filter，輸出 128×128×96",
+      answer: "每個 Filter = 27 個參數 (3×3×3) ｜ 全層 = 2,592 個參數 (27×96)",
+      steps: [
+        "先寫明 <code>Assumption: Bias excluded</code>（注意：同輸入長闊 128×128 完全無關！）。",
+        "<strong>每個 Filter</strong> = <code>K_h × K_w × C_in = 3 × 3 × 3 = 27</code>。",
+        "<strong>全層總參數</strong> = <code>27 × 96 = 2,592</code>（若計埋 Bias 則 +96 = 2,688）。"
+      ]
+    }
   ],
 
   // 英中對照速查表（防考場睇唔明英文題目關鍵字！）

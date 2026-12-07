@@ -853,6 +853,66 @@ body.lang-zh .sublist-zh {
   font-weight: 500;
 }
 
+.ppt-en-prompt {
+  margin: 0 0 4px;
+  font-size: 0.88rem;
+  color: #374151;
+}
+
+.ppt-steps-details {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+.ppt-steps-details summary {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ppt-steps-list {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+.ppt-steps-list li + li {
+  margin-top: 5px;
+}
+
+.tree-pre {
+  margin: 10px 0;
+  padding: 12px 14px;
+  background: #f9fafb;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  overflow-x: auto;
+  color: #111827;
+}
+
+.ppt-jump-row {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ppt-alert-box {
+  background: var(--accent-soft);
+  border: 1px solid #fde68a;
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  font-size: 0.88rem;
+  color: #78350f;
+}
+
 .search-input {
   width: 100%;
   padding: 10px 14px;

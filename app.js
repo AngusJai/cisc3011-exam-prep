@@ -192,8 +192,8 @@
           <span>每題逐小題分開、教你點做 ＋ 考場英文寫法</span>
         </button>
         <button class="jump-card" data-go-tab="ppt">
-          <strong>⚡ 原裝 PPT 16 題抽背</strong>
-          <span>背熟原裝數字：168/566、8.77、27/2592、2.2/2.14</span>
+          <strong>🔥 PPT必出（16 條原裝例題＋步驟）</strong>
+          <span>Prof 極可能一字唔改照抄上卷：Hough、FFT、RANSAC、Huffman、8.77、27/2592</span>
         </button>
         <button class="jump-card" data-go-tab="glossary">
           <strong>📖 英中術語對照表（30 詞）</strong>
@@ -293,6 +293,10 @@
                 .join("")}
             </div>
           `;
+        }
+
+        if (sec.tree) {
+          content += `<pre class="tree-pre">${sec.tree}</pre>`;
         }
 
         if (sec.lines) {
@@ -555,7 +559,7 @@
     renderMath(stage);
   }
 
-  // --- TAB: PPT 16 EXAMPLES ---
+  // --- TAB: PPT必出 (ALL 16 VERBATIM PPT EXAMPLES WITH STEPS & TREES) ---
   function renderPpt(stage) {
     const filtered = data.pptExamples.filter((item) => {
       if (pptFilter === "all") return true;
@@ -564,43 +568,67 @@
     });
 
     stage.innerHTML = `
-      <div style="margin-bottom: 16px;">
-        <h2 style="margin: 0 0 4px; font-size: 1.24rem;">原裝 PPT 16 題數字速記（防原題照抄）</h2>
-        <p style="margin: 0; font-size: 0.88rem; color: var(--ink-muted);">撳每張卡嘅黃色答案框即可遮住／揭開抽背。</p>
+      <div style="margin-bottom: 14px;">
+        <h2 style="margin: 0 0 4px; font-size: 1.28rem;">🔥 PPT必出 · Week 7–14 全數 16 條原裝例題</h2>
+        <p style="margin: 0; font-size: 0.88rem; color: var(--ink-muted);">已背熟 <strong>${state.masteredPpt.size} / ${data.pptExamples.length}</strong> 題 · 撳黃色答案框可抽背，撳「點計？」睇完整手算步驟。</p>
+      </div>
+
+      <div class="ppt-alert-box">
+        <strong>點解呢版最緊要？</strong> Midterm B-3 條 Weighted Median Filter 連矩陣都係由 Week 4 PPT <strong>一粒數唔改照抄</strong>！下面係 Week 7–14 全部已經喺 PPT 出過嘅具體數字例題，熟晒佢考場 3 分鐘秒殺！
       </div>
 
       <div class="filter-bar">
         <div class="filter-pills">
           ${["all", "top6", "W7", "W8", "W9", "W10", "W11", "W13"]
             .map((f) => {
-              const label = f === "all" ? "全部 (16)" : f === "top6" ? "★ Top 6 必背" : f;
+              const label = f === "all" ? "全部 (16)" : f === "top6" ? "🔥 Top 6 最易原題照抄" : f;
               return `<button class="fpill ${pptFilter === f ? "active" : ""}" data-pf="${f}">${label}</button>`;
             })
             .join("")}
         </div>
-        <button class="outline-btn" id="maskAllPptBtn">${pptMaskAll ? "全部顯示答案" : "🙈 全部遮住抽背"}</button>
+        <button class="outline-btn" id="maskAllPptBtn">${pptMaskAll ? "👁 全部顯示答案" : "🙈 全部遮住抽背"}</button>
       </div>
 
       ${filtered
-        .map((item) => {
+        .map((item, idx) => {
           const done = state.masteredPpt.has(item.id);
           const rev = state.revealedPpt.has(item.id);
+          const matHtml = item.matrix
+            ? `<div class="pixel-grid" style="margin:8px 0 12px;">${item.matrix.values
+                .map((v, i) => `<div class="pixel-cell ${i === item.matrix.highlightIdx ? "center" : ""}">${v}</div>`)
+                .join("")}</div>`
+            : "";
           return `
             <div class="ppt-item ${done ? "done" : ""}">
               <div class="ppt-item-head">
-                <div style="display:flex; gap:6px;">
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <span class="tag accent">#${idx + 1}</span>
                   <span class="tag">${item.week}</span>
-                  ${item.top6 ? '<span class="tag danger">★ 必背</span>' : ""}
+                  ${item.top6 ? '<span class="tag danger">🔥 必背原數</span>' : ""}
                 </div>
                 <button class="outline-btn ${done ? "done" : ""}" data-pdone="${item.id}" style="padding:3px 10px;">
                   ${done ? "✓ 已背熟" : "標記背熟"}
                 </button>
               </div>
               <h3>${item.title}</h3>
+              ${item.enPrompt ? `<p class="ppt-en-prompt">${item.enPrompt}</p>` : ""}
               <p>${item.prompt}</p>
+              ${matHtml}
               <div class="ppt-ans ${rev ? "" : "masked"}" data-prev="${item.id}">
-                ${rev ? item.answer : "撳呢度顯示標準答案"}
+                ${rev ? item.answer : "撳呢度顯示 PPT 原裝標準答案"}
               </div>
+              <details class="ppt-steps-details">
+                <summary>▸ 點計？（手把手步驟拆解）</summary>
+                ${item.tree ? `<pre class="tree-pre">${item.tree}</pre>` : ""}
+                <ul class="ppt-steps-list">
+                  ${(item.steps || []).map((s) => `<li>${s}</li>`).join("")}
+                </ul>
+                ${
+                  item.relatedB
+                    ? `<div class="ppt-jump-row"><button class="mini-btn" data-ppt-go-b="${item.relatedB}">去 ${item.relatedB} 練完整大題 →</button></div>`
+                    : ""
+                }
+              </details>
             </div>
           `;
         })
@@ -639,6 +667,14 @@
         else state.revealedPpt.add(id);
         saveState();
         renderPpt(stage);
+      });
+    });
+
+    stage.querySelectorAll("[data-ppt-go-b]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = data.questions.findIndex((q) => q.id === btn.dataset.pptGoB);
+        if (idx >= 0) currentQIdx = idx;
+        switchTab("partb");
       });
     });
   }
